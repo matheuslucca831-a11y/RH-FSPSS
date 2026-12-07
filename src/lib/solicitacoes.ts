@@ -2,7 +2,7 @@ import { dataBR } from './formato';
 import type { GrupoCargo } from './types';
 
 /** Regras e textos das solicitações. As telas leem daqui; o banco confere as mesmas regras. */
-export type Categoria = 'ponto' | 'folga' | 'ferias' | 'cancelamento' | 'saida' | 'estagio' | 'transferencia';
+export type Categoria = 'ponto' | 'folga' | 'ferias' | 'cancelamento' | 'saida' | 'estagio' | 'transferencia' | 'requisicao';
 export type Situacao = 'Aguardando assinatura' | 'Aprovado' | 'Negado' | 'Cancelado'
   // situações antigas (pedidos de antes dos fluxos configuráveis)
   | 'Aguardando chefia' | 'Aguardando coordenação' | 'Aguardando direção';
@@ -40,6 +40,11 @@ export const CATEGORIAS: Record<Categoria, { titulo: string; descricao: string; 
     descricao: 'Mudar de unidade. Vai direto à Coordenação / Direção.',
     tipos: ['Transferência de lotação'],
   },
+  requisicao: {
+    titulo: 'Requisição geral',
+    descricao: 'Outros pedidos: declaração, mudança de escala, atualização de cadastro e o que mais precisar.',
+    tipos: ['Declaração ou documento', 'Mudança de escala ou horário', 'Atualização de cadastro', 'Material ou equipamento', 'Outros'],
+  },
 };
 
 export const SUBTIPOS_ATESTADO = ['Médico', 'Acompanhante', 'Comparecimento', 'Doação de sangue', 'Outros'];
@@ -53,7 +58,9 @@ export const anexoObrigatorio = (_categoria: Categoria, tipo: string) =>
   tipo === 'Atestado' || tipo === 'Serviço eleitoral (TRE)';
 export const pedeHorarios = (categoria: Categoria, tipo: string) => categoria === 'ponto' && tipo !== 'Atestado';
 /** Tipos com uma data só */
-export const umDia = (categoria: Categoria) => categoria === 'saida' || categoria === 'transferencia';
+export const umDia = (categoria: Categoria) => categoria === 'saida' || semData(categoria);
+/** Tipos sem data escolhida por quem pede: vale a data do envio */
+export const semData = (categoria: Categoria) => categoria === 'transferencia' || categoria === 'requisicao';
 
 export const ANEXO_TIPOS = ['application/pdf', 'image/png', 'image/jpeg'];
 export const ANEXO_MAX_MB = 10;

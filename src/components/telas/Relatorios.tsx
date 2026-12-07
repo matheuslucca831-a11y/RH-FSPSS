@@ -31,7 +31,7 @@ function somar(c: Contagem, s: Solicitacao, dias: number) {
 const porCategoria = () => Object.fromEntries((Object.keys(CATEGORIAS) as Categoria[]).map((c) => [c, vazia()])) as Record<Categoria, Contagem>;
 const soma = (k: Record<Categoria, Contagem>, campo: keyof Contagem, cats = Object.keys(CATEGORIAS) as Categoria[]) =>
   cats.reduce((t, c) => t + (k[c][campo] as number), 0);
-const OUTROS: Categoria[] = ['saida', 'estagio', 'cancelamento', 'transferencia'];
+const OUTROS: Categoria[] = ['saida', 'estagio', 'cancelamento', 'transferencia', 'requisicao'];
 const TITULO_CARTAO: Partial<Record<Categoria, string>> = { folga: 'Folgas', ferias: 'Férias', ponto: 'Ocorrências de ponto', saida: 'Saídas antecipadas' };
 
 export default function Relatorios() {

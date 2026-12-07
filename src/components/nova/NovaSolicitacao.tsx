@@ -4,13 +4,14 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeftRight, CalendarClock, CalendarX, CheckCircle2, DoorOpen, FileUp, Fingerprint, GraduationCap, PlusCircle, Trash2, TreePalm,
+  ClipboardList,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { hojeISO, mensagemErro } from '@/lib/formato';
 import { limparCacheTelas } from '@/lib/cacheTela';
 import {
   ANEXO_MAX_MB, ANEXO_TIPOS, CATEGORIAS, SUBTIPOS_ATESTADO, anexoObrigatorio, nomeArquivoSeguro, pedeHorarios, periodo,
-  quemAssina, rotuloTipo, rotuloVaga, umDia, type Categoria, type Etapa,
+  quemAssina, rotuloTipo, rotuloVaga, semData, umDia, type Categoria, type Etapa,
 } from '@/lib/solicitacoes';
 import { dataBR } from '@/lib/formato';
 import type { Perfil } from '@/lib/types';
@@ -37,7 +38,7 @@ const novoForm = (categoria: Categoria): Form => ({
 
 const ICONES = {
   ponto: Fingerprint, folga: CalendarClock, ferias: TreePalm, cancelamento: CalendarX, saida: DoorOpen, estagio: GraduationCap,
-  transferencia: ArrowLeftRight,
+  transferencia: ArrowLeftRight, requisicao: ClipboardList,
 } as const;
 
 /** Texto de apoio da justificativa, conforme o tipo */
@@ -45,6 +46,7 @@ const DICA_JUSTIFICATIVA: Partial<Record<Categoria, string>> = {
   saida: 'Motivo da saída antecipada.',
   estagio: 'Instituição de ensino, curso, período e horários do estágio.',
   transferencia: 'Motivo do pedido de transferência.',
+  requisicao: 'Descreva o que você precisa.',
   cancelamento: 'Por que a folga ou as férias precisam ser canceladas.',
 };
 
@@ -122,18 +124,20 @@ export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: 
   const referencia = aprovadas?.find((a) => a.id === f.referencia_id);
   const umaData = umDia(f.categoria);
   const escolheuOutros = f.tipo === 'Outros' || f.subtipo === 'Outros';
-  const justificativaObrigatoria = escolheuOutros || ['saida', 'estagio', 'transferencia'].includes(f.categoria);
+  const justificativaObrigatoria = escolheuOutros || ['saida', 'estagio', 'transferencia', 'requisicao'].includes(f.categoria);
+  const comData = !semData(f.categoria);
 
   function validar(): string | null {
     if (!senha) return 'Digite a sua senha para assinar e enviar.';
     if (f.categoria === 'cancelamento') {
       if (!f.referencia_id) return 'Escolha a folga ou as férias que deseja cancelar.';
-    } else if (!f.data_inicio) return 'Informe a data.';
+    } else if (comData && !f.data_inicio) return 'Informe a data.';
     if (f.categoria === 'transferencia' && !f.unidade_destino_id) return 'Escolha a unidade de destino.';
     if (f.categoria === 'saida' && !f.saida) return 'Informe o horário em que você vai sair.';
     if (justificativaObrigatoria && !f.justificativa.trim()) {
       return f.categoria === 'estagio' ? 'Informe a instituição, o curso e os horários do estágio.'
-        : escolheuOutros ? 'Você escolheu "Outros": escreva qual é o motivo na justificativa.' : 'Explique o motivo na justificativa.';
+        : escolheuOutros ? 'Você escolheu "Outros": escreva qual é o motivo na justificativa.'
+        : f.categoria === 'requisicao' ? 'Escreva na justificativa o que você precisa.' : 'Explique o motivo na justificativa.';
     }
     if (f.data_fim && f.data_fim < f.data_inicio) return 'A data final não pode ser antes da inicial.';
     if (f.tipo === 'Atestado' && !f.subtipo) return 'Escolha o tipo de atestado.';
@@ -173,8 +177,8 @@ export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: 
       tipo: f.categoria === 'cancelamento' && referencia
         ? (referencia.categoria === 'folga' ? 'Cancelamento de folga' : 'Cancelamento de férias') : f.tipo,
       subtipo: f.tipo === 'Atestado' ? f.subtipo : null,
-      data_inicio: referencia?.data_inicio ?? f.data_inicio,
-      data_fim: referencia?.data_fim ?? (umaData ? f.data_inicio : f.data_fim || f.data_inicio),
+      data_inicio: referencia?.data_inicio ?? (comData ? f.data_inicio : hojeISO()),
+      data_fim: referencia?.data_fim ?? (!comData ? hojeISO() : umaData ? f.data_inicio : f.data_fim || f.data_inicio),
       entrada: comHorarios ? f.entrada || null : null,
       saida_almoco: comHorarios ? f.saida_almoco || null : null,
       retorno_almoco: comHorarios ? f.retorno_almoco || null : null,
@@ -252,10 +256,10 @@ export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: 
         <div className="dock-card space-y-5 p-5 sm:p-6">
           {CATEGORIAS[f.categoria].tipos.length > 1 && f.categoria !== 'cancelamento' && (
             <div className="grid gap-4 sm:grid-cols-2">
-              <Campo rotulo={f.categoria === 'folga' ? 'Folga referente a *' : 'Tipo de ocorrência *'}
+              <Campo rotulo={f.categoria === 'folga' ? 'Folga referente a *' : f.categoria === 'requisicao' ? 'Assunto *' : 'Tipo de ocorrência *'}
                 dica={f.tipo === 'Outros' ? 'Escreva qual é na justificativa, mais abaixo.' : undefined}>
                 <Selecao valor={f.tipo} onChange={(v) => { set('tipo', v); set('subtipo', ''); }}
-                  rotulo={f.categoria === 'folga' ? 'Folga referente a' : 'Tipo de ocorrência'}
+                  rotulo={f.categoria === 'folga' ? 'Folga referente a' : f.categoria === 'requisicao' ? 'Assunto' : 'Tipo de ocorrência'}
                   opcoes={CATEGORIAS[f.categoria].tipos.map((t) => ({ valor: t, rotulo: t }))} />
               </Campo>
               {f.tipo === 'Atestado' && (
@@ -283,10 +287,17 @@ export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: 
                     foraDaLista="Se a unidade não aparece, fale com o RH." placeholder="Digite o nome da unidade" opcoes={destinos.map((u) => ({ valor: u.id, rotulo: u.nome }))} />
                 </Campo>
               )}
-              <Campo rotulo={f.categoria === 'transferencia' ? 'A partir de *' : umaData ? 'Data *' : 'Data inicial *'}>
-                <input type="date" value={f.data_inicio} required className={inputCls}
-                  onChange={(e) => setF((x) => ({ ...x, data_inicio: e.target.value, data_fim: !x.data_fim || x.data_fim < e.target.value ? e.target.value : x.data_fim }))} />
-              </Campo>
+              {comData && (
+                <Campo rotulo={umaData ? 'Data *' : 'Data inicial *'}>
+                  <input type="date" value={f.data_inicio} required className={inputCls}
+                    onChange={(e) => setF((x) => ({ ...x, data_inicio: e.target.value, data_fim: !x.data_fim || x.data_fim < e.target.value ? e.target.value : x.data_fim }))} />
+                </Campo>
+              )}
+              {f.categoria === 'transferencia' && (
+                <p className="self-end pb-2 text-xs text-slate-gray sm:col-span-2">
+                  A data da mudança é combinada por quem aprova. O pedido fica registrado com a data de hoje.
+                </p>
+              )}
               {f.categoria === 'saida' && (
                 <Campo rotulo="Horário da saída *">
                   <input type="time" value={f.saida} onChange={(e) => set('saida', e.target.value)} className={inputCls} />
