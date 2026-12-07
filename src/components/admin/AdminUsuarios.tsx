@@ -16,6 +16,7 @@ import { iniciais } from '@/components/Shell';
 import { Aviso, Botao, Campo, CampoBusca, Selo, campoCls, inputCls } from '@/components/ui';
 import { Paginacao, usePaginacao } from '@/components/Paginacao';
 import Selecao from '@/components/Selecao';
+import { quemAssina, type Rotas } from '@/lib/solicitacoes';
 
 type Usuario = {
   id: string; nome: string; matricula: string; email: string | null; cargo: string | null; papel: Papel; fluxo_id: string | null;
@@ -23,7 +24,7 @@ type Usuario = {
   unidade: { nome: string } | null;
 };
 type Unidade = { id: string; nome: string; ativa: boolean };
-type FluxoResumo = { id: string; nome: string; ativo: boolean };
+type FluxoResumo = { id: string; nome: string; ativo: boolean; rotas?: Rotas };
 type Filtro = 'todos' | 'funcionario' | 'chefias' | 'gestao' | 'ativos' | 'inativos';
 
 const NOVO: NovoUsuario = { nome: '', matricula: '', senha: '', cargo: '', papel: 'funcionario', fluxo_id: null, unidade_id: null, supervisiona: [] };
@@ -87,7 +88,7 @@ export default function AdminUsuarios({ meuId }: { meuId: string }) {
       supabase.from('perfis').select('id, nome, matricula, email, cargo, papel, fluxo_id, unidade_id, ativo, deve_trocar_senha, ultimo_acesso_em, unidade:unidades!perfis_unidade_id_fkey(nome)').order('nome'),
       supabase.from('unidades').select('id, nome, ativa').order('nome'),
       supabase.from('supervisao').select('supervisor_id, unidade_id'),
-      supabase.from('fluxos').select('id, nome, ativo').order('nome'),
+      supabase.from('fluxos').select('id, nome, ativo, rotas').order('nome'),
     ]).then(([p, u, sv, fl]) => {
       if (!vivo) return;
       const vinculos = (sv.data as { supervisor_id: string; unidade_id: string }[]) ?? [];
@@ -317,39 +318,47 @@ export default function AdminUsuarios({ meuId }: { meuId: string }) {
         {novo && (
           <>
             {erro && <div className="mb-3"><Aviso>{erro}</Aviso></div>}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <Campo rotulo="Nome completo *"><input value={novo.nome} maxLength={150} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} className={inputCls} /></Campo>
-            <Campo rotulo="Matrícula (login) *"><input value={novo.matricula} maxLength={40} onChange={(e) => setNovo({ ...novo, matricula: e.target.value })} className={inputCls} autoComplete="off" /></Campo>
-            <Campo rotulo="Senha inicial *" dica="Letras e números, mínimo 8">
-              <div className="flex gap-2">
-                <input value={novo.senha} maxLength={72} onChange={(e) => setNovo({ ...novo, senha: e.target.value })} className={`${inputCls} font-mono`} autoComplete="new-password" />
-                <button type="button" title="Gerar outra senha" aria-label="Gerar outra senha" onClick={() => setNovo({ ...novo, senha: gerarSenhaTemporaria() })}
-                  className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-linha bg-white text-slate-gray hover:text-electric-cobalt">
-                  <Wand2 className="size-4" />
-                </button>
-              </div>
-            </Campo>
-            <Campo rotulo="Cargo"><input list="cargos" value={novo.cargo} maxLength={120} className={inputCls}
-              onChange={(e) => setNovo({ ...novo, cargo: e.target.value, fluxo_id: sugerirFluxo(lista, fluxos, e.target.value, novo.papel) })} /></Campo>
-            <Campo rotulo="Tipo de acesso" dica={PAPEIS[novo.papel].descricao}>
-              <Selecao valor={novo.papel} rotulo="Tipo de acesso" opcoes={opcoesPapel}
-                onChange={(v) => { const papel = v as Papel; setNovo({ ...novo, papel, fluxo_id: sugerirFluxo(lista, fluxos, novo.cargo, papel) }); }} />
-            </Campo>
-            <Campo rotulo="Quem assina os pedidos dele(a)" dica="Fluxo de assinatura. Dá para mudar depois, inclusive de vários de uma vez.">
-              <Escolha valor={novo.fluxo_id ?? ''} onChange={(v) => setNovo({ ...novo, fluxo_id: v || null })} rotulo="Fluxo de assinatura"
-                vazio="Sem fluxo (só a Direção)" opcoes={opcoesFluxo} />
-            </Campo>
-            {novo.papel !== 'direcao' && novo.papel !== 'coordenacao' && (
-              <Campo rotulo={SEM_UNIDADE.includes(novo.papel) ? 'Lotação (opcional)' : 'Unidade *'}>
-                <Escolha valor={novo.unidade_id ?? ''} onChange={(v) => setNovo({ ...novo, unidade_id: v || null })} rotulo="Unidade" foraDaLista="Se a unidade não existe, cadastre em Administração › Unidades."
-                  placeholder="Digite o nome da unidade" vazio={SEM_UNIDADE.includes(novo.papel) ? 'Sede' : undefined}
-                  opcoes={unidadesAtivas.map((x) => ({ valor: x.id, rotulo: x.nome }))} />
+            <SecaoForm n={1} titulo="Quem é">
+              <Campo rotulo="Nome completo *"><input value={novo.nome} maxLength={150} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} className={inputCls} /></Campo>
+              <Campo rotulo="Matrícula (login) *"><input value={novo.matricula} maxLength={40} onChange={(e) => setNovo({ ...novo, matricula: e.target.value })} className={inputCls} autoComplete="off" /></Campo>
+              <Campo rotulo="Cargo"><input list="cargos" value={novo.cargo} maxLength={120} className={inputCls} placeholder="Ex.: Técnico(a) de Enfermagem"
+                onChange={(e) => setNovo({ ...novo, cargo: e.target.value, fluxo_id: sugerirFluxo(lista, fluxos, e.target.value, novo.papel) })} /></Campo>
+              <Campo rotulo="Senha inicial *" dica="A pessoa troca no primeiro acesso.">
+                <div className="flex gap-2">
+                  <input value={novo.senha} maxLength={72} onChange={(e) => setNovo({ ...novo, senha: e.target.value })} className={`${inputCls} font-mono`} autoComplete="new-password" />
+                  <button type="button" title="Gerar outra senha" aria-label="Gerar outra senha" onClick={() => setNovo({ ...novo, senha: gerarSenhaTemporaria() })}
+                    className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-linha bg-white text-slate-gray hover:text-electric-cobalt">
+                    <Wand2 className="size-4" />
+                  </button>
+                </div>
               </Campo>
-            )}
-            {COM_VINCULOS.includes(novo.papel) && (
-              <UnidadesSupervisor papel={novo.papel} lotacao={novo.unidade_id} unidades={unidadesAtivas} marcadas={novo.supervisiona} onChange={(v) => setNovo({ ...novo, supervisiona: v })} />
-            )}
-          </div>
+            </SecaoForm>
+            <SecaoForm n={2} titulo="Onde trabalha e o que acessa">
+              <Campo rotulo="Tipo de acesso" dica={PAPEIS[novo.papel].descricao}>
+                <Selecao valor={novo.papel} rotulo="Tipo de acesso" opcoes={opcoesPapel}
+                  onChange={(v) => { const papel = v as Papel; setNovo({ ...novo, papel, fluxo_id: sugerirFluxo(lista, fluxos, novo.cargo, papel) }); }} />
+              </Campo>
+              {novo.papel !== 'direcao' && novo.papel !== 'coordenacao' && (
+                <Campo rotulo={SEM_UNIDADE.includes(novo.papel) ? 'Lotação (opcional)' : 'Unidade *'}>
+                  <Escolha valor={novo.unidade_id ?? ''} onChange={(v) => setNovo({ ...novo, unidade_id: v || null })} rotulo="Unidade" foraDaLista="Se a unidade não existe, cadastre em Administração › Unidades."
+                    placeholder="Digite o nome da unidade" vazio={SEM_UNIDADE.includes(novo.papel) ? 'Sede' : undefined}
+                    opcoes={unidadesAtivas.map((x) => ({ valor: x.id, rotulo: x.nome }))} />
+                </Campo>
+              )}
+              {COM_VINCULOS.includes(novo.papel) && (
+                <div className="sm:col-span-2">
+                  <UnidadesSupervisor papel={novo.papel} lotacao={novo.unidade_id} unidades={unidadesAtivas} marcadas={novo.supervisiona} onChange={(v) => setNovo({ ...novo, supervisiona: v })} />
+                </div>
+              )}
+            </SecaoForm>
+            <SecaoForm n={3} titulo="Quem assina os pedidos dele(a)">
+              <div className="sm:col-span-2">
+                <Selecao valor={novo.fluxo_id ?? ''} onChange={(v) => setNovo({ ...novo, fluxo_id: v || null })} rotulo="Fluxo de assinatura"
+                  vazio="Sem fluxo (só a Direção decide)" opcoes={opcoesFluxo} />
+                <CaminhoFluxo fluxo={fluxos.find((f) => f.id === novo.fluxo_id)} />
+                <p className="mt-1.5 text-xs text-slate-gray">Já vem sugerido pelo cargo. Dá para mudar depois, inclusive de vários de uma vez.</p>
+              </div>
+            </SecaoForm>
           </>
         )}
       </Janela>
@@ -418,7 +427,7 @@ export default function AdminUsuarios({ meuId }: { meuId: string }) {
                               onChange={(v) => setEditando({ ...ed, papel: v as Papel })} />
                           </Campo>
                           <Campo rotulo="Quem assina os pedidos">
-                            <Escolha valor={ed.fluxo_id ?? ''} onChange={(v) => setEditando({ ...ed, fluxo_id: v || null })} rotulo="Fluxo de assinatura"
+                            <Selecao valor={ed.fluxo_id ?? ''} onChange={(v) => setEditando({ ...ed, fluxo_id: v || null })} rotulo="Fluxo de assinatura"
                               vazio="Sem fluxo (só a Direção)" opcoes={opcoesFluxo} />
                           </Campo>
                           {ed.papel !== 'direcao' && ed.papel !== 'coordenacao' && (
@@ -494,7 +503,7 @@ export default function AdminUsuarios({ meuId }: { meuId: string }) {
               </button>
             </div>
             <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-              <Escolha valor={fluxoLote} onChange={setFluxoLote} rotulo="Fluxo para os marcados" placeholder="Escolha o fluxo de assinatura"
+              <Selecao valor={fluxoLote} onChange={setFluxoLote} rotulo="Fluxo para os marcados" placeholder="Escolha o fluxo de assinatura"
                 className="flex-1" opcoes={[...opcoesFluxo, { valor: 'sem', rotulo: 'Sem fluxo (só a Direção)' }]} />
               <Botao carregando={ocupado === 'lote'} onClick={aplicarLote}>
                 <GitBranch className="size-4" aria-hidden /> Aplicar a {marcados.size}
@@ -544,5 +553,35 @@ function UnidadesSupervisor({ papel, lotacao, unidades, marcadas, onChange }: {
         })}
       </div>
     </fieldset>
+  );
+}
+
+/** Bloco numerado do formulário de novo usuário */
+function SecaoForm({ n, titulo, children }: { n: number; titulo: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="mb-5 last:mb-0">
+      <legend className="mb-2.5 flex items-center gap-2 text-sm font-bold text-ink-charcoal">
+        <span className="flex size-6 items-center justify-center rounded-full bg-lavender-mist text-xs text-electric-cobalt">{n}</span>
+        {titulo}
+      </legend>
+      <div className="grid gap-3 sm:grid-cols-2">{children}</div>
+    </fieldset>
+  );
+}
+
+/** Mostra o caminho padrão do fluxo escolhido: quem assina, em ordem */
+function CaminhoFluxo({ fluxo }: { fluxo?: FluxoResumo }) {
+  const etapas = fluxo?.rotas?.padrao ?? [];
+  return (
+    <ol className="mt-2 flex flex-wrap items-center gap-1.5 rounded-xl border border-linha bg-faint-gray/60 px-3 py-2.5 text-xs">
+      <li className="text-slate-gray">Pedido</li>
+      {(etapas.length ? etapas.map((e) => quemAssina(e)) : ['Direção']).map((t, i) => (
+        <li key={i} className="flex items-center gap-1.5">
+          <span className="text-slate-gray" aria-hidden>→</span>
+          <span className="rounded-lg border border-linha bg-white px-2 py-1 font-medium text-ink-charcoal">{t}</span>
+        </li>
+      ))}
+      <li className="flex items-center gap-1.5"><span className="text-slate-gray" aria-hidden>→</span><span className="font-semibold text-forest">Aprovado</span></li>
+    </ol>
   );
 }
