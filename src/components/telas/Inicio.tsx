@@ -124,21 +124,13 @@ export default function Inicio({ perfil }: { perfil: Perfil }) {
         )
       )}
 
-      {chefia ? (
-        // Chefia também pede, mas é a tarefa secundária: atalhos menores
-        <section aria-label="Fazer um pedido" className="space-y-2">
-          <h2 className="text-sm font-semibold text-slate-gray">Fazer um pedido seu</h2>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {atalhos.map(({ c, Icone, titulo }) => (
-              <Link key={c} href={`/nova?tipo=${c}`}
-                className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-linha bg-white px-3 py-2.5 text-sm font-semibold text-ink-charcoal transition-colors hover:border-electric-cobalt/40">
-                <Icone className="size-5 shrink-0 text-electric-cobalt" aria-hidden />
-                <span className="min-w-0 leading-tight">{titulo}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      ) : (
+      <section aria-label="Fazer um pedido" className="space-y-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-sm font-semibold text-slate-gray">{chefia ? 'Fazer um pedido seu' : 'O que você precisa?'}</h2>
+          <Link href="/nova" className="inline-flex items-center gap-1 text-sm font-semibold text-electric-cobalt hover:underline">
+            Outros pedidos <ArrowRight className="size-3.5" aria-hidden />
+          </Link>
+        </div>
         <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
           {atalhos.map(({ c, Icone, titulo }) => (
             <Link key={c} href={`/nova?tipo=${c}`}
@@ -154,7 +146,7 @@ export default function Inicio({ perfil }: { perfil: Perfil }) {
             </Link>
           ))}
         </div>
-      )}
+      </section>
 
       <dl className={`grid gap-3 sm:gap-4 ${blocos.length >= 3 ? 'grid-cols-2 lg:grid-cols-4' : blocos.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
         {blocos.map((b) => (
