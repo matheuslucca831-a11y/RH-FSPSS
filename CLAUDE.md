@@ -64,7 +64,10 @@ supabase/0NN_*.sql            migrações, numeradas e em ordem
 2. **Celular primeiro**: testar em 390px de largura. Alvos de toque ≥ 40px, barras de ação fixas no rodapé
    (`bottom-[calc(4rem+env(safe-area-inset-bottom))]` acima do menu inferior; `lg:left-72` no computador),
    nada de rolagem lateral (`min-w-0` em flex/grid).
-3. Formulários grandes em `Janela` (modal), não soltos no meio da lista.
+3. **Enter pula para o próximo campo** em todo o sistema (`components/EnterProximo.tsx`, ligado no `app/layout.tsx`).
+   No último campo de um `<form>`, o Enter envia. Campo que trata o Enter sozinho chama `preventDefault`;
+   para desligar num campo, `data-enter="livre"`. Formulários novos: use `<form onSubmit>` com botão `type="submit"`.
+3b. Formulários grandes em `Janela` (modal), não soltos no meio da lista.
 4. Cores pelos tokens do `globals.css` (`electric-cobalt`, `ink-charcoal`, `slate-gray`, `linha`, `lavender-mist`,
    `danger`, `warning`, `forest`…). Cartões com `dock-card`.
 5. Textos para leigos: sem jargão ("assinar", "pedido", "etapa"); erros do banco em português (`mensagemErro`).

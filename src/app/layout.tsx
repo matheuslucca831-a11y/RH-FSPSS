@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { normalizarUrl } from '@/lib/url';
+import EnterProximo from '@/components/EnterProximo';
 import '@fontsource-variable/inter';
 
 import './globals.css';
@@ -31,7 +32,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR">
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        <EnterProximo />
+        {children}
+      </body>
     </html>
   );
 }
