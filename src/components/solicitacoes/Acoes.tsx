@@ -30,6 +30,8 @@ export function AcoesAssinatura({ s, item, onFeito }: { s: Solicitacao; item: It
   const [ocupado, setOcupado] = useState<'sim' | 'nao' | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [senha, setSenha] = useState('');
+  /** Tocou em Assinar: aparece a senha para confirmar */
+  const [confirmando, setConfirmando] = useState(false);
 
   const titular = item.como === 'titular';
   const substituto = item.como === 'substituto';
@@ -89,7 +91,8 @@ export function AcoesAssinatura({ s, item, onFeito }: { s: Solicitacao; item: It
 
   const blocoAssinatura = (
     <div className="w-full">
-      <CampoAssinatura id={`senha-${s.id}`} valor={senha} onChange={setSenha} compacto />
+      <CampoAssinatura id={`senha-${s.id}`} valor={senha} onChange={setSenha} compacto autoFocus
+        onEnter={() => { if (!ocupado) decidir(!negando); }} />
     </div>
   );
 
@@ -178,7 +181,7 @@ export function AcoesAssinatura({ s, item, onFeito }: { s: Solicitacao; item: It
           )}
         </div>
       )}
-      {podeJustificar && (
+      {podeJustificar && confirmando && (
         <details open={modo === 'justificado'} className="group text-sm">
         <summary className="inline-flex min-h-[40px] cursor-pointer list-none items-center gap-1 rounded-full px-1 text-sm font-semibold text-electric-cobalt [&::-webkit-details-marker]:hidden">
           <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden /> Outras opções
@@ -202,14 +205,18 @@ export function AcoesAssinatura({ s, item, onFeito }: { s: Solicitacao; item: It
         </div>
         </details>
       )}
-      {blocoAssinatura}
+      {confirmando && blocoAssinatura}
       {erro && <p role="alert" className="w-full text-right text-sm text-erro">{erro}</p>}
       <div className="flex flex-wrap justify-end gap-2">
-        <Botao variante="secundario" onClick={() => setNegando(true)} disabled={!!ocupado}>
-          <X className="size-4" aria-hidden /> Negar
-        </Botao>
-        <Botao carregando={ocupado === 'sim'} onClick={() => decidir(true)}>
-          <Check className="size-4" aria-hidden /> {rotuloAprovar}
+        {confirmando ? (
+          <Botao variante="discreto" onClick={() => { setConfirmando(false); setErro(null); }} disabled={!!ocupado}>Voltar</Botao>
+        ) : (
+          <Botao variante="secundario" onClick={() => setNegando(true)} disabled={!!ocupado}>
+            <X className="size-4" aria-hidden /> Negar
+          </Botao>
+        )}
+        <Botao carregando={ocupado === 'sim'} onClick={() => (confirmando ? decidir(true) : setConfirmando(true))}>
+          <Check className="size-4" aria-hidden /> {confirmando ? 'Confirmar assinatura' : rotuloAprovar}
         </Botao>
       </div>
     </div>

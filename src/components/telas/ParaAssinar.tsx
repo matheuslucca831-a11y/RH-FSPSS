@@ -16,9 +16,6 @@ import { mostrarRecado } from '@/components/Recado';
 
 type Visao = 'voce' | 'substituir' | 'andamento' | 'finalizadas';
 
-const EXPLICA = 'Aqui ficam os pedidos que esperam a sua assinatura. Leia, digite a sua senha e toque em Assinar (ou Negar, explicando o motivo). '
-  + 'Tem vários? Marque todos e assine de uma vez. Quem assina cada pedido é definido pela Direção.';
-
 /** Pode entrar no "assinar vários": assinatura simples, sem escolher substituição nem escrever motivo */
 const simples = (i?: ItemFila) => !!i && !i.precisa_motivo && i.como === 'titular' && i.vagas.length === 1;
 
@@ -109,12 +106,12 @@ export default function ParaAssinar({ perfil }: { perfil: Perfil }) {
       ? 'Pedidos que ainda esperam a chefia das unidades. Você não precisa fazer nada aqui. Só use se não houver quem assine (ex.: unidade sem chefia): aí a Direção pode aprovar ou negar direto, explicando o motivo.'
       : 'Pedidos em que a chefia titular não tem ausência registrada. Para assinar no lugar dela, declare o motivo (férias ou afastamento médico); isso fica no histórico.')
     : visao === 'andamento' ? 'Pedidos que esperam a assinatura de outra pessoa.'
-    : EXPLICA;
+    : '';
 
   return (
     <div className={`w-full ${marcadosValidos.length ? 'pb-48 lg:pb-28' : ''}`}>
       <Cabecalho icone={CheckSquare} titulo="Para assinar"
-        descricao={`${PAPEIS[perfil.papel].rotulo}${perfil.unidade?.nome && !gestao ? ` | ${perfil.unidade.nome}` : ''}. Os pedidos mais antigos aparecem primeiro.`} />
+        descricao={`${PAPEIS[perfil.papel].rotulo}${perfil.unidade?.nome && !gestao ? ` | ${perfil.unidade.nome}` : ''}`} />
 
       <div className="mt-4 sm:mt-6">
         <Segmentos rotulo="Situação" opcoes={VISOES} valor={visao} onChange={(v) => { setVisao(v); setMarcados(new Set()); }}
@@ -143,7 +140,7 @@ export default function ParaAssinar({ perfil }: { perfil: Perfil }) {
             <CheckCheck className="size-4" aria-hidden />
             {marcadosValidos.length === elegiveis.length ? 'Desmarcar todos' : `Marcar todos (${elegiveis.length})`}
           </button>
-          <span className="text-xs text-tinta-suave">Marque vários e assine de uma vez, com uma senha só.</span>
+          <span className="hidden text-xs text-tinta-suave sm:inline">Assine vários de uma vez, com uma senha só.</span>
         </div>
       )}
 
@@ -151,6 +148,7 @@ export default function ParaAssinar({ perfil }: { perfil: Perfil }) {
         <ListaSolicitacoes
           itens={dados && grupos[visao]}
           mostrarSolicitante
+          compacto={visao === 'voce' || visao === 'substituir'}
           comUnidade={variasUnidades}
           destaque={(s) => grupos.fila.has(s.id) && visao === 'voce'}
           selecao={visao === 'voce' && elegiveis.length > 1

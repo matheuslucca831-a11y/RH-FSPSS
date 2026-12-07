@@ -16,8 +16,9 @@ export async function autorizarComSenha(supabase: SupabaseClient, senha: string)
 }
 
 /** Campo de senha para assinar (enviar, aprovar ou negar) */
-export default function CampoAssinatura({ valor, onChange, compacto = false, id }: {
+export default function CampoAssinatura({ valor, onChange, compacto = false, id, autoFocus = false, onEnter }: {
   valor: string; onChange: (senha: string) => void; compacto?: boolean; id: string;
+  autoFocus?: boolean; onEnter?: () => void;
 }) {
   return (
     <div className="space-y-1.5">
@@ -25,6 +26,7 @@ export default function CampoAssinatura({ valor, onChange, compacto = false, id 
         <KeyRound className="size-3.5" aria-hidden /> Confirme com a sua senha para assinar *
       </label>
       <input id={id} type="password" autoComplete="current-password" value={valor} onChange={(e) => onChange(e.target.value)}
+        autoFocus={autoFocus} onKeyDown={(e) => { if (e.key === 'Enter' && onEnter) { e.preventDefault(); onEnter(); } }}
         placeholder="Sua senha de acesso" maxLength={72}
         className="w-full max-w-sm rounded-xl border border-linha bg-white px-4 py-2.5 text-sm outline-none focus:border-electric-cobalt focus:ring-2 focus:ring-electric-cobalt/20" />
       {!compacto && (

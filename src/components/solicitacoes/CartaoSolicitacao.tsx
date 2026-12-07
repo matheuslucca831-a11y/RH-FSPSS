@@ -21,9 +21,11 @@ type Props = {
   destaque?: boolean;
   /** Caixa para marcar o pedido (assinar vários de uma vez) */
   selecao?: { marcado: boolean; alternar: () => void };
+  /** Só o essencial (quem, o quê, quando); andamento, documento e histórico ficam em "Detalhes" */
+  compacto?: boolean;
 };
 
-export default function CartaoSolicitacao({ s, mostrarSolicitante = false, acoes, destaque = false, selecao }: Props) {
+export default function CartaoSolicitacao({ s, mostrarSolicitante = false, acoes, destaque = false, selecao, compacto = false }: Props) {
   const passos = linhaDoTempo(s);
   const parou = s.situacao === 'Negado' || s.situacao === 'Cancelado';
   const fim = s.situacao === 'Aprovado';
@@ -46,7 +48,9 @@ export default function CartaoSolicitacao({ s, mostrarSolicitante = false, acoes
             <>
               <h2 className="text-base font-bold tracking-tight text-ink-charcoal">{s.solicitante_nome}</h2>
               <p className="text-xs text-tinta-suave">
-                Matrícula: {s.solicitante_matricula ?? 'não informada'}{s.solicitante_cargo ? ` | ${s.solicitante_cargo}` : ''}{s.unidade_nome ? ` | ${s.unidade_nome}` : ''}
+                {compacto
+                  ? [s.solicitante_cargo, s.unidade_nome].filter(Boolean).join(' | ')
+                  : <>Matrícula: {s.solicitante_matricula ?? 'não informada'}{s.solicitante_cargo ? ` | ${s.solicitante_cargo}` : ''}{s.unidade_nome ? ` | ${s.unidade_nome}` : ''}</>}
               </p>
             </>
           ) : (
@@ -56,18 +60,21 @@ export default function CartaoSolicitacao({ s, mostrarSolicitante = false, acoes
             {mostrarSolicitante && <span className="text-tinta-suave">{CATEGORIAS[s.categoria].titulo}: </span>}
             <span className="font-medium">{rotuloTipo(s)}</span>
             <span className="text-tinta-suave"> | {periodo(s)}</span>
+            {compacto && hs.length > 0 && (
+              <span className="text-tinta-suave"> | {hs.map((x) => `${x.rotulo} ${x.hora}`).join(', ')}</span>
+            )}
           </p>
         </div>
         </div>
         <div className="flex items-center gap-2">
           {s.arquivado && <Selo texto="Arquivada" />}
-          <Selo texto={s.situacao} />
+          {!compacto && <Selo texto={s.situacao} />}
           {s.situacao === 'Aprovado' && s.baixa_em && <Selo texto="Baixa no RH" tom="info" />}
-          <span className="font-mono text-xs text-tinta-suave">{s.protocolo}</span>
+          <span className={`font-mono text-xs text-tinta-suave ${compacto ? 'hidden sm:inline' : ''}`}>{s.protocolo}</span>
         </div>
       </div>
 
-      {hs.length > 0 && (
+      {!compacto && hs.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-2" aria-label="Horários para ajuste">
           {hs.map((x) => (
             <li key={x.rotulo} className="inline-flex items-center gap-1.5 rounded-full border border-linha bg-faint-gray px-2.5 py-1 text-xs">
@@ -99,11 +106,11 @@ export default function CartaoSolicitacao({ s, mostrarSolicitante = false, acoes
       )}
 
       {s.justificativa && (
-        <p className="mt-3 whitespace-pre-line border-l-2 border-linha pl-3 text-sm text-tinta">{s.justificativa}</p>
+        <p className={`mt-3 whitespace-pre-line border-l-2 border-linha pl-3 text-sm text-tinta ${compacto ? 'line-clamp-3' : ''}`}>{s.justificativa}</p>
       )}
 
       {/* Linha das etapas */}
-      <ol className="mt-4 hidden sm:grid" style={{ gridTemplateColumns: `repeat(${passos.length}, minmax(0, 1fr))` }} aria-label="Andamento do pedido">
+      {(!compacto || histAberto) && <ol className="mt-4 hidden sm:grid" style={{ gridTemplateColumns: `repeat(${passos.length}, minmax(0, 1fr))` }} aria-label="Andamento do pedido">
         {passos.map((p, k) => {
           const feito = p.estado === 'feito';
           const travou = p.estado === 'negado' || p.estado === 'cancelado';
@@ -130,9 +137,9 @@ export default function CartaoSolicitacao({ s, mostrarSolicitante = false, acoes
             </li>
           );
         })}
-      </ol>
+      </ol>}
 
-      {s.assinaturas?.some((a) => a.substituicao) && (
+      {(!compacto || histAberto) && s.assinaturas?.some((a) => a.substituicao) && (
         <ul className="mt-3 space-y-1 text-xs text-tinta-suave">
           {s.assinaturas.filter((a) => a.substituicao).map((a) => (
             <li key={a.criado_em}><strong className="text-mid-graphite">{a.nome}:</strong> {a.substituicao}</li>
@@ -140,15 +147,17 @@ export default function CartaoSolicitacao({ s, mostrarSolicitante = false, acoes
         </ul>
       )}
 
-      {situacaoTexto && <p className={`mt-4 rounded-xl border px-4 py-2.5 text-sm ${parou ? (s.situacao === 'Negado' ? 'border-danger/20 bg-danger-light text-danger' : 'border-linha bg-faint-gray text-slate-gray') : fim ? 'border-forest/20 bg-forest-light text-forest' : 'border-linha bg-faint-gray text-mid-graphite'}`}>
+      {situacaoTexto && !compacto && <p className={`mt-4 rounded-xl border px-4 py-2.5 text-sm ${parou ? (s.situacao === 'Negado' ? 'border-danger/20 bg-danger-light text-danger' : 'border-linha bg-faint-gray text-slate-gray') : fim ? 'border-forest/20 bg-forest-light text-forest' : 'border-linha bg-faint-gray text-mid-graphite'}`}>
         {situacaoTexto}
       </p>}
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+      <div className={`flex flex-wrap items-center justify-between gap-2 ${compacto ? 'mt-2' : 'mt-3'}`}>
         <div className="flex flex-wrap items-center gap-1">
-          <Link href={`/comprovante?id=${s.id}`} className={linkCls}>
-            <FileSignature className="size-4" aria-hidden /> Documento
-          </Link>
+          {(!compacto || histAberto) && (
+            <Link href={`/comprovante?id=${s.id}`} className={linkCls}>
+              <FileSignature className="size-4" aria-hidden /> Documento
+            </Link>
+          )}
           <BotaoAnexo s={s} />
           <button type="button" onClick={() => setHistAberto((v) => !v)} aria-expanded={histAberto} className={linkCls}>
             <ChevronDown className={`size-4 transition-transform ${histAberto ? 'rotate-180' : ''}`} aria-hidden />

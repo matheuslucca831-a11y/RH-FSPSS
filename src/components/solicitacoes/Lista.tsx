@@ -18,13 +18,15 @@ type Props = {
   vazio: ReactNode;
   /** Filtro por unidade (Direção) */
   comUnidade?: boolean;
+  /** Cartão enxuto (tela Para assinar): só o essencial, detalhes recolhidos */
+  compacto?: boolean;
   porPagina?: number;
   /** Assinar vários: quais podem ser marcados e quais estão marcados */
   selecao?: { pode: (s: Solicitacao) => boolean; marcados: Set<string>; alternar: (id: string) => void };
 };
 
 /** Busca + filtro de tipo + cartões paginados */
-export default function ListaSolicitacoes({ itens, mostrarSolicitante, acoes, destaque, vazio, comUnidade, porPagina = 25, selecao }: Props) {
+export default function ListaSolicitacoes({ itens, mostrarSolicitante, acoes, destaque, vazio, comUnidade, porPagina = 25, selecao, compacto }: Props) {
   const q = useSearchParams().get('q');
   const [busca, setBusca] = useState(q ?? '');
   const [cat, setCat] = useState<Categoria | ''>('');
@@ -61,7 +63,7 @@ export default function ListaSolicitacoes({ itens, mostrarSolicitante, acoes, de
         {!itens && <p className="text-sm text-tinta-suave" role="status">Carregando…</p>}
         {itens && visiveis.length === 0 && <Vazio>{itens.length === 0 ? vazio : 'Nada encontrado com esses filtros.'}</Vazio>}
         {pag.visiveis.map((s) => (
-          <CartaoSolicitacao key={s.id} s={s} mostrarSolicitante={mostrarSolicitante} acoes={acoes?.(s)} destaque={destaque?.(s)}
+          <CartaoSolicitacao key={s.id} s={s} mostrarSolicitante={mostrarSolicitante} acoes={acoes?.(s)} destaque={destaque?.(s)} compacto={compacto}
             selecao={selecao?.pode(s) ? { marcado: selecao.marcados.has(s.id), alternar: () => selecao.alternar(s.id) } : undefined} />
         ))}
         <Paginacao p={pag} rotulo="solicitações" />
