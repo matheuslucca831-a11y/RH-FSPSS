@@ -30,7 +30,7 @@ type Form = {
 type Aprovada = { id: string; protocolo: string; categoria: Categoria; tipo: string; subtipo: string | null; data_inicio: string; data_fim: string };
 
 const novoForm = (categoria: Categoria): Form => ({
-  categoria, tipo: CATEGORIAS[categoria].tipos[0], subtipo: '',
+  categoria, tipo: CATEGORIAS[categoria].tipos[0] ?? '', subtipo: '',
   data_inicio: hojeISO(), data_fim: hojeISO(),
   entrada: '', saida_almoco: '', retorno_almoco: '', saida: '', justificativa: '',
   gozo_imediato: false, referencia_id: '', unidade_destino_id: '',
@@ -46,7 +46,7 @@ const DICA_JUSTIFICATIVA: Partial<Record<Categoria, string>> = {
   saida: 'Motivo da saída antecipada.',
   estagio: 'Instituição de ensino, curso, período e horários do estágio.',
   transferencia: 'Motivo do pedido de transferência.',
-  requisicao: 'Descreva o que você precisa.',
+  requisicao: 'Detalhes, se precisar (opcional).',
   cancelamento: 'Por que a folga ou as férias precisam ser canceladas.',
 };
 
@@ -103,7 +103,7 @@ export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
 
   function escolherCategoria(c: Categoria) {
-    setF((x) => ({ ...x, categoria: c, tipo: CATEGORIAS[c].tipos[0], subtipo: '', gozo_imediato: false, referencia_id: '', unidade_destino_id: '' }));
+    setF((x) => ({ ...x, categoria: c, tipo: CATEGORIAS[c].tipos[0] ?? '', subtipo: '', gozo_imediato: false, referencia_id: '', unidade_destino_id: '' }));
     setErro(null);
   }
 
@@ -123,8 +123,8 @@ export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: 
   const substitutos = (caminho ?? []).filter((e) => e.substituto);
   const referencia = aprovadas?.find((a) => a.id === f.referencia_id);
   const umaData = umDia(f.categoria);
-  const escolheuOutros = f.tipo === 'Outros' || f.subtipo === 'Outros';
-  const justificativaObrigatoria = escolheuOutros || ['saida', 'estagio', 'transferencia', 'requisicao'].includes(f.categoria);
+  const escolheuOutros = f.categoria !== 'requisicao' && (f.tipo === 'Outros' || f.subtipo === 'Outros');
+  const justificativaObrigatoria = escolheuOutros || ['saida', 'estagio', 'transferencia'].includes(f.categoria);
   const comData = !semData(f.categoria);
 
   function validar(): string | null {
@@ -133,14 +133,15 @@ export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: 
       if (!f.referencia_id) return 'Escolha a folga ou as férias que deseja cancelar.';
     } else if (comData && !f.data_inicio) return 'Informe a data.';
     if (f.categoria === 'transferencia' && !f.unidade_destino_id) return 'Escolha a unidade de destino.';
+    if (f.categoria === 'requisicao' && f.tipo.trim().length < 3) return 'Escreva o assunto da requisição.';
     if (f.categoria === 'saida' && !f.saida) return 'Informe o horário em que você vai sair.';
     if (justificativaObrigatoria && !f.justificativa.trim()) {
       return f.categoria === 'estagio' ? 'Informe a instituição, o curso e os horários do estágio.'
         : escolheuOutros ? 'Você escolheu "Outros": escreva qual é o motivo na justificativa.'
-        : f.categoria === 'requisicao' ? 'Escreva na justificativa o que você precisa.' : 'Explique o motivo na justificativa.';
+        : 'Explique o motivo na justificativa.';
     }
     if (f.data_fim && f.data_fim < f.data_inicio) return 'A data final não pode ser antes da inicial.';
-    if (f.tipo === 'Atestado' && !f.subtipo) return 'Escolha o tipo de atestado.';
+    if (f.categoria !== 'requisicao' && f.tipo === 'Atestado' && !f.subtipo) return 'Escolha o tipo de atestado.';
     if (comHorarios && ![f.entrada, f.saida_almoco, f.retorno_almoco, f.saida].some(Boolean)) {
       return 'Informe pelo menos um horário que precisa ser ajustado.';
     }
@@ -176,7 +177,7 @@ export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: 
       categoria: f.categoria,
       tipo: f.categoria === 'cancelamento' && referencia
         ? (referencia.categoria === 'folga' ? 'Cancelamento de folga' : 'Cancelamento de férias') : f.tipo,
-      subtipo: f.tipo === 'Atestado' ? f.subtipo : null,
+      subtipo: f.tipo === 'Atestado' && f.categoria !== 'requisicao' ? f.subtipo : null,
       data_inicio: referencia?.data_inicio ?? (comData ? f.data_inicio : hojeISO()),
       data_fim: referencia?.data_fim ?? (!comData ? hojeISO() : umaData ? f.data_inicio : f.data_fim || f.data_inicio),
       entrada: comHorarios ? f.entrada || null : null,
@@ -254,12 +255,18 @@ export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: 
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="dock-card space-y-5 p-5 sm:p-6">
+          {f.categoria === 'requisicao' && (
+            <Campo rotulo="Assunto *" dica="Escreva com as suas palavras o que você precisa.">
+              <input value={f.tipo} maxLength={120} onChange={(e) => set('tipo', e.target.value)} className={inputCls}
+                placeholder="Ex.: declaração de vínculo, mudança de escala, troca de uniforme" />
+            </Campo>
+          )}
           {CATEGORIAS[f.categoria].tipos.length > 1 && f.categoria !== 'cancelamento' && (
             <div className="grid gap-4 sm:grid-cols-2">
-              <Campo rotulo={f.categoria === 'folga' ? 'Folga referente a *' : f.categoria === 'requisicao' ? 'Assunto *' : 'Tipo de ocorrência *'}
+              <Campo rotulo={f.categoria === 'folga' ? 'Folga referente a *' : 'Tipo de ocorrência *'}
                 dica={f.tipo === 'Outros' ? 'Escreva qual é na justificativa, mais abaixo.' : undefined}>
                 <Selecao valor={f.tipo} onChange={(v) => { set('tipo', v); set('subtipo', ''); }}
-                  rotulo={f.categoria === 'folga' ? 'Folga referente a' : f.categoria === 'requisicao' ? 'Assunto' : 'Tipo de ocorrência'}
+                  rotulo={f.categoria === 'folga' ? 'Folga referente a' : 'Tipo de ocorrência'}
                   opcoes={CATEGORIAS[f.categoria].tipos.map((t) => ({ valor: t, rotulo: t }))} />
               </Campo>
               {f.tipo === 'Atestado' && (

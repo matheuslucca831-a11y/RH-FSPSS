@@ -43,7 +43,8 @@ export const CATEGORIAS: Record<Categoria, { titulo: string; descricao: string; 
   requisicao: {
     titulo: 'Requisição geral',
     descricao: 'Outros pedidos: declaração, mudança de escala, atualização de cadastro e o que mais precisar.',
-    tipos: ['Declaração ou documento', 'Mudança de escala ou horário', 'Atualização de cadastro', 'Material ou equipamento', 'Outros'],
+    /** Sem lista: o assunto é escrito por quem pede (vai no campo tipo) */
+    tipos: [],
   },
 };
 
@@ -54,8 +55,8 @@ export const SITUACOES_ABERTAS: Situacao[] = ['Aguardando assinatura'];
 export const SITUACOES_FINAIS: Situacao[] = ['Aprovado', 'Negado', 'Cancelado'];
 export const emAnalise = (s: { situacao: Situacao }) => s.situacao.startsWith('Aguardando');
 
-export const anexoObrigatorio = (_categoria: Categoria, tipo: string) =>
-  tipo === 'Atestado' || tipo === 'Serviço eleitoral (TRE)';
+export const anexoObrigatorio = (categoria: Categoria, tipo: string) =>
+  categoria !== 'requisicao' && (tipo === 'Atestado' || tipo === 'Serviço eleitoral (TRE)');
 export const pedeHorarios = (categoria: Categoria, tipo: string) => categoria === 'ponto' && tipo !== 'Atestado';
 /** Tipos com uma data só */
 export const umDia = (categoria: Categoria) => categoria === 'saida' || semData(categoria);
