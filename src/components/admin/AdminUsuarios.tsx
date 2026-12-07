@@ -68,7 +68,8 @@ export default function AdminUsuarios({ meuId }: { meuId: string }) {
   const [ok, setOk] = useState<string | null>(null);
   const [versao, setVersao] = useState(0);
   const [busca, setBusca] = useState('');
-  const [filtro, setFiltro] = useState<Filtro>('todos');
+  // Abre nos ativos: os desativados ficam só em 'Inativos' (e em 'Todos')
+  const [filtro, setFiltro] = useState<Filtro>('ativos');
   const [fUnidade, setFUnidade] = useState('');
   const [fFluxo, setFFluxo] = useState('');
   const [fluxos, setFluxos] = useState<FluxoResumo[]>([]);
@@ -105,9 +106,10 @@ export default function AdminUsuarios({ meuId }: { meuId: string }) {
 
   const totais = useMemo(() => {
     const l = lista ?? [];
+    const at = l.filter((u) => u.ativo);
     return {
-      todos: l.length, funcionario: l.filter((u) => u.papel === 'funcionario').length,
-      chefias: l.filter((u) => CHEFIAS.includes(u.papel)).length, gestao: l.filter((u) => GESTAO.includes(u.papel)).length, ativos: l.filter((u) => u.ativo).length, inativos: l.filter((u) => !u.ativo).length,
+      todos: l.length, funcionario: at.filter((u) => u.papel === 'funcionario').length,
+      chefias: at.filter((u) => CHEFIAS.includes(u.papel)).length, gestao: at.filter((u) => GESTAO.includes(u.papel)).length, ativos: at.length, inativos: l.length - at.length,
     } as Record<Filtro, number>;
   }, [lista]);
 
@@ -115,7 +117,7 @@ export default function AdminUsuarios({ meuId }: { meuId: string }) {
     const t = normalizar(busca);
     return (lista ?? []).filter((u) =>
       (filtro === 'todos' || (filtro === 'ativos' ? u.ativo : filtro === 'inativos' ? !u.ativo
-        : filtro === 'chefias' ? CHEFIAS.includes(u.papel) : filtro === 'gestao' ? GESTAO.includes(u.papel) : u.papel === filtro))
+        : u.ativo && (filtro === 'chefias' ? CHEFIAS.includes(u.papel) : filtro === 'gestao' ? GESTAO.includes(u.papel) : u.papel === filtro)))
       && (!fUnidade || u.unidade_id === fUnidade || u.supervisiona.includes(fUnidade))
       && (!fFluxo || (fFluxo === 'sem' ? !u.fluxo_id : u.fluxo_id === fFluxo))
       && (!t || normalizar(`${u.nome} ${u.matricula} ${u.cargo} ${u.unidade?.nome}`).includes(t)));
@@ -242,7 +244,7 @@ export default function AdminUsuarios({ meuId }: { meuId: string }) {
   const opcoesPapel = ORDEM_PAPEL.slice().reverse().map((p) => ({ valor: p, rotulo: PAPEIS[p].rotulo, detalhe: PAPEIS[p].descricao }));
   const opcoesFluxo = fluxos.filter((f) => f.ativo).map((f) => ({ valor: f.id, rotulo: f.nome }));
   const FILTROS: [Filtro, string][] = [
-    ['todos', 'Todos'], ['funcionario', 'Funcionários'], ['chefias', 'Chefias'], ['gestao', 'Gestão e RH'], ['ativos', 'Ativos'], ['inativos', 'Inativos'],
+    ['ativos', 'Ativos'], ['funcionario', 'Funcionários'], ['chefias', 'Chefias'], ['gestao', 'Gestão e RH'], ['inativos', 'Inativos'], ['todos', 'Todos'],
   ];
 
   return (
