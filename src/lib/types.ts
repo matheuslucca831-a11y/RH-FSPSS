@@ -26,7 +26,7 @@ export const PAPEIS: Record<Papel, { rotulo: string; descricao: string }> = {
   enfermeiro: { rotulo: 'Enfermeiro responsável', descricao: 'Assina os pedidos dos cargos gerais da unidade, junto com o Gerente.' },
   gerente: { rotulo: 'Gerente da unidade', descricao: 'Assina os pedidos da unidade (cargos gerais e enfermeiros).' },
   supervisor: { rotulo: 'Supervisor', descricao: 'Assina no lugar do Enfermeiro ou do Gerente em férias ou afastamento médico.' },
-  coordenacao: { rotulo: 'Coordenação de Enfermagem', descricao: 'Avalia os pedidos dos Gerentes e as transferências de lotação.' },
+  coordenacao: { rotulo: 'Coordenador(a)', descricao: 'Vê os pedidos de todas as unidades e assina onde o fluxo indicar (ex.: pedidos dos Gerentes, transferências).' },
   diretor: { rotulo: 'Diretor(a) de área', descricao: 'Assina os pedidos dos fluxos em que aparece, sem administrar o sistema.' },
   rh: { rotulo: 'RH', descricao: 'Vê os pedidos e dá baixa nos aprovados.' },
   direcao: { rotulo: 'Direção', descricao: 'Administra o sistema: cadastros, fluxos de assinatura e relatórios. Pode decidir direto.' },
@@ -36,7 +36,7 @@ export const GRUPOS: Record<GrupoCargo, { rotulo: string; descricao: string }> =
   geral: { rotulo: 'Cargos gerais', descricao: 'Enfermeiro responsável e Gerente assinam (Supervisor na ausência).' },
   farmacia: { rotulo: 'Farmácia', descricao: 'Farmacêutico e Técnico de Farmácia: basta uma chefia da unidade.' },
   enfermeiro: { rotulo: 'Enfermeiro(a)', descricao: 'O Gerente assina (Supervisor na ausência dele).' },
-  gerente: { rotulo: 'Gerente de unidade', descricao: 'A Coordenação de Enfermagem avalia.' },
+  gerente: { rotulo: 'Gerente de unidade', descricao: 'A Coordenação avalia.' },
 };
 
 /** Sugestão do grupo a partir do cargo digitado */

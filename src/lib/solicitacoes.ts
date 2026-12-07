@@ -37,7 +37,7 @@ export const CATEGORIAS: Record<Categoria, { titulo: string; descricao: string; 
   estagio: { titulo: 'Estágio', descricao: 'Solicitação de estágio.', tipos: ['Solicitação de estágio'] },
   transferencia: {
     titulo: 'Transferência de lotação',
-    descricao: 'Mudar de unidade. Vai direto à Coordenação / Direção.',
+    descricao: 'Mudar de unidade. Vai direto à Coordenação ou à Direção.',
     tipos: ['Transferência de lotação'],
   },
   requisicao: {
@@ -72,14 +72,14 @@ export type MotivoAusencia = (typeof MOTIVOS_AUSENCIA)[number];
 
 /** Rótulos das etapas antigas (assinaturas de antes dos fluxos configuráveis guardavam só o código) */
 export const ROTULO_VAGA: Record<string, string> = {
-  enfermeiro: 'Enfermeiro responsável', gerente: 'Gerente', coordenacao: 'Coordenação de Enfermagem',
+  enfermeiro: 'Enfermeiro responsável', gerente: 'Gerente', coordenacao: 'Coordenação',
   direcao: 'Direção', chefia: 'Chefia', supervisor: 'Supervisor',
 };
 export const rotuloEtapa = (codigo: string) => ROTULO_VAGA[codigo] ?? codigo;
 
 /** Papéis que podem aparecer como assinantes (tipo "papel") */
 export const PAPEIS_ASSINANTES: Record<string, string> = {
-  direcao: 'Direção', coordenacao: 'Coordenação de Enfermagem', diretor: 'Diretor(a) de área', rh: 'RH',
+  direcao: 'Direção', coordenacao: 'Coordenador(a)', diretor: 'Diretor(a) de área', rh: 'RH',
   supervisor: 'Supervisor', gerente: 'Gerente', enfermeiro: 'Enfermeiro responsável',
 };
 /** Cargos na unidade do funcionário (tipo "unidade") */
