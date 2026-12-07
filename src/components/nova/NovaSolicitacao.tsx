@@ -17,6 +17,7 @@ import type { Perfil } from '@/lib/types';
 import CampoAssinatura, { autorizarComSenha } from '@/components/assinatura/CampoAssinatura';
 import { Aviso, Botao, Cabecalho, Campo, inputCls } from '@/components/ui';
 import Escolha from '@/components/Escolha';
+import Selecao from '@/components/Selecao';
 
 type Form = {
   categoria: Categoria; tipo: string; subtipo: string;
@@ -120,7 +121,8 @@ export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: 
   const substitutos = (caminho ?? []).filter((e) => e.substituto);
   const referencia = aprovadas?.find((a) => a.id === f.referencia_id);
   const umaData = umDia(f.categoria);
-  const justificativaObrigatoria = f.tipo === 'Outros' || ['saida', 'estagio', 'transferencia'].includes(f.categoria);
+  const escolheuOutros = f.tipo === 'Outros' || f.subtipo === 'Outros';
+  const justificativaObrigatoria = escolheuOutros || ['saida', 'estagio', 'transferencia'].includes(f.categoria);
 
   function validar(): string | null {
     if (!senha) return 'Digite a sua senha para assinar e enviar.';
@@ -130,7 +132,8 @@ export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: 
     if (f.categoria === 'transferencia' && !f.unidade_destino_id) return 'Escolha a unidade de destino.';
     if (f.categoria === 'saida' && !f.saida) return 'Informe o horário em que você vai sair.';
     if (justificativaObrigatoria && !f.justificativa.trim()) {
-      return f.categoria === 'estagio' ? 'Informe a instituição, o curso e os horários do estágio.' : 'Explique o motivo na justificativa.';
+      return f.categoria === 'estagio' ? 'Informe a instituição, o curso e os horários do estágio.'
+        : escolheuOutros ? 'Você escolheu "Outros": escreva qual é o motivo na justificativa.' : 'Explique o motivo na justificativa.';
     }
     if (f.data_fim && f.data_fim < f.data_inicio) return 'A data final não pode ser antes da inicial.';
     if (f.tipo === 'Atestado' && !f.subtipo) return 'Escolha o tipo de atestado.';
@@ -249,14 +252,15 @@ export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: 
         <div className="dock-card space-y-5 p-5 sm:p-6">
           {CATEGORIAS[f.categoria].tipos.length > 1 && f.categoria !== 'cancelamento' && (
             <div className="grid gap-4 sm:grid-cols-2">
-              <Campo rotulo={f.categoria === 'folga' ? 'Folga referente a *' : 'Tipo de ocorrência *'}>
-                <Escolha valor={f.tipo} onChange={(v) => { set('tipo', v); set('subtipo', ''); }}
+              <Campo rotulo={f.categoria === 'folga' ? 'Folga referente a *' : 'Tipo de ocorrência *'}
+                dica={f.tipo === 'Outros' ? 'Escreva qual é na justificativa, mais abaixo.' : undefined}>
+                <Selecao valor={f.tipo} onChange={(v) => { set('tipo', v); set('subtipo', ''); }}
                   rotulo={f.categoria === 'folga' ? 'Folga referente a' : 'Tipo de ocorrência'}
                   opcoes={CATEGORIAS[f.categoria].tipos.map((t) => ({ valor: t, rotulo: t }))} />
               </Campo>
               {f.tipo === 'Atestado' && (
-                <Campo rotulo="Tipo de atestado *">
-                  <Escolha valor={f.subtipo} onChange={(v) => set('subtipo', v)} rotulo="Tipo de atestado" placeholder="Escolha"
+                <Campo rotulo="Tipo de atestado *" dica={f.subtipo === 'Outros' ? 'Escreva qual é na justificativa, mais abaixo.' : undefined}>
+                  <Selecao valor={f.subtipo} onChange={(v) => set('subtipo', v)} rotulo="Tipo de atestado"
                     opcoes={SUBTIPOS_ATESTADO.map((t) => ({ valor: t, rotulo: t }))} />
                 </Campo>
               )}
@@ -276,7 +280,7 @@ export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: 
               {f.categoria === 'transferencia' && (
                 <Campo rotulo="Unidade de destino *">
                   <Escolha valor={f.unidade_destino_id} onChange={(v) => set('unidade_destino_id', v)} rotulo="Unidade de destino"
-                    placeholder="Digite o nome da unidade" opcoes={destinos.map((u) => ({ valor: u.id, rotulo: u.nome }))} />
+                    foraDaLista="Se a unidade não aparece, fale com o RH." placeholder="Digite o nome da unidade" opcoes={destinos.map((u) => ({ valor: u.id, rotulo: u.nome }))} />
                 </Campo>
               )}
               <Campo rotulo={f.categoria === 'transferencia' ? 'A partir de *' : umaData ? 'Data *' : 'Data inicial *'}>
@@ -326,7 +330,8 @@ export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: 
 
           <Campo rotulo={justificativaObrigatoria ? 'Justificativa *' : 'Justificativa / observações'}>
             <textarea rows={3} value={f.justificativa} onChange={(e) => set('justificativa', e.target.value)} className={inputCls}
-              placeholder={DICA_JUSTIFICATIVA[f.categoria] ?? 'Conte o que aconteceu, se ajudar a chefia a analisar.'} />
+              placeholder={escolheuOutros ? 'Você escolheu "Outros": escreva aqui qual é o motivo.'
+                : DICA_JUSTIFICATIVA[f.categoria] ?? 'Conte o que aconteceu, se ajudar a chefia a analisar.'} />
           </Campo>
 
           <div>

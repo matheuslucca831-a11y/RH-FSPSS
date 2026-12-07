@@ -15,6 +15,7 @@ import Janela from '@/components/Janela';
 import { iniciais } from '@/components/Shell';
 import { Aviso, Botao, Campo, CampoBusca, Selo, campoCls, inputCls } from '@/components/ui';
 import { Paginacao, usePaginacao } from '@/components/Paginacao';
+import Selecao from '@/components/Selecao';
 
 type Usuario = {
   id: string; nome: string; matricula: string; email: string | null; cargo: string | null; papel: Papel; fluxo_id: string | null;
@@ -329,7 +330,7 @@ export default function AdminUsuarios({ meuId }: { meuId: string }) {
             <Campo rotulo="Cargo"><input list="cargos" value={novo.cargo} maxLength={120} className={inputCls}
               onChange={(e) => setNovo({ ...novo, cargo: e.target.value, fluxo_id: sugerirFluxo(lista, fluxos, e.target.value, novo.papel) })} /></Campo>
             <Campo rotulo="Tipo de acesso" dica={PAPEIS[novo.papel].descricao}>
-              <Escolha valor={novo.papel} rotulo="Tipo de acesso" opcoes={opcoesPapel}
+              <Selecao valor={novo.papel} rotulo="Tipo de acesso" opcoes={opcoesPapel}
                 onChange={(v) => { const papel = v as Papel; setNovo({ ...novo, papel, fluxo_id: sugerirFluxo(lista, fluxos, novo.cargo, papel) }); }} />
             </Campo>
             <Campo rotulo="Quem assina os pedidos dele(a)" dica="Fluxo de assinatura. Dá para mudar depois, inclusive de vários de uma vez.">
@@ -338,7 +339,7 @@ export default function AdminUsuarios({ meuId }: { meuId: string }) {
             </Campo>
             {novo.papel !== 'direcao' && novo.papel !== 'coordenacao' && (
               <Campo rotulo={SEM_UNIDADE.includes(novo.papel) ? 'Lotação (opcional)' : 'Unidade *'}>
-                <Escolha valor={novo.unidade_id ?? ''} onChange={(v) => setNovo({ ...novo, unidade_id: v || null })} rotulo="Unidade"
+                <Escolha valor={novo.unidade_id ?? ''} onChange={(v) => setNovo({ ...novo, unidade_id: v || null })} rotulo="Unidade" foraDaLista="Se a unidade não existe, cadastre em Administração › Unidades."
                   placeholder="Digite o nome da unidade" vazio={SEM_UNIDADE.includes(novo.papel) ? 'Sede' : undefined}
                   opcoes={unidadesAtivas.map((x) => ({ valor: x.id, rotulo: x.nome }))} />
               </Campo>
@@ -411,7 +412,7 @@ export default function AdminUsuarios({ meuId }: { meuId: string }) {
                           <Campo rotulo="Matrícula"><input value={ed.matricula} maxLength={40} onChange={(e) => setEditando({ ...ed, matricula: e.target.value })} className={inputCls} /></Campo>
                           <Campo rotulo="Cargo"><input list="cargos" value={ed.cargo ?? ''} maxLength={120} onChange={(e) => setEditando({ ...ed, cargo: e.target.value })} className={inputCls} /></Campo>
                           <Campo rotulo="Acesso">
-                            <Escolha valor={ed.papel} desabilitado={u.id === meuId} rotulo="Acesso" opcoes={opcoesPapel}
+                            <Selecao valor={ed.papel} desabilitado={u.id === meuId} rotulo="Acesso" opcoes={opcoesPapel}
                               onChange={(v) => setEditando({ ...ed, papel: v as Papel })} />
                           </Campo>
                           <Campo rotulo="Quem assina os pedidos">
@@ -420,7 +421,7 @@ export default function AdminUsuarios({ meuId }: { meuId: string }) {
                           </Campo>
                           {ed.papel !== 'direcao' && ed.papel !== 'coordenacao' && (
                             <Campo rotulo={SEM_UNIDADE.includes(ed.papel) ? 'Lotação' : 'Unidade'}>
-                              <Escolha valor={ed.unidade_id ?? ''} onChange={(v) => setEditando({ ...ed, unidade_id: v || null })} rotulo="Unidade"
+                              <Escolha valor={ed.unidade_id ?? ''} onChange={(v) => setEditando({ ...ed, unidade_id: v || null })} rotulo="Unidade" foraDaLista="Se a unidade não existe, cadastre em Administração › Unidades."
                                 placeholder="Digite o nome da unidade" vazio={SEM_UNIDADE.includes(ed.papel) ? 'Sede' : undefined}
                                 opcoes={unidadesAtivas.map((x) => ({ valor: x.id, rotulo: x.nome }))} />
                             </Campo>

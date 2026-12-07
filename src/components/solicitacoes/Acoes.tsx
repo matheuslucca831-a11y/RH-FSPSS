@@ -7,7 +7,7 @@ import { mensagemErro } from '@/lib/formato';
 import CampoAssinatura, { autorizarComSenha } from '@/components/assinatura/CampoAssinatura';
 import { MOTIVOS_AUSENCIA, falta, rotuloVaga, type ItemFila, type MotivoAusencia, type Solicitacao } from '@/lib/solicitacoes';
 import { Botao, inputCls } from '@/components/ui';
-import Escolha from '@/components/Escolha';
+import Selecao from '@/components/Selecao';
 
 /** Avisa o menu lateral para recontar as pendências */
 export const avisarMudanca = () => window.dispatchEvent(new Event('siger:pendencias'));
@@ -62,6 +62,7 @@ export function AcoesAssinatura({ s, item, onFeito }: { s: Solicitacao; item: It
     if (direta && !obs.trim()) return setErro('Explique por que a Direção decide sem as assinaturas pendentes.');
     if (substituto && !vaga) return setErro('Escolha no lugar de quem você assina.');
     if (aprovar && pedeMotivo && !motivo) return setErro(`Informe por que ${ausenteDe} está ausente.`);
+    if (aprovar && pedeMotivo && motivo === 'Outros' && obs.trim().length < 3) return setErro('Você escolheu "Outros": escreva qual é o motivo da ausência.');
     if (aprovar && modo === 'justificado' && obs.trim().length < 5) return setErro('Escreva a justificativa para o pedido seguir só com a sua assinatura.');
     setErro(null);
     setOcupado(aprovar ? 'sim' : 'nao');
@@ -69,7 +70,7 @@ export function AcoesAssinatura({ s, item, onFeito }: { s: Solicitacao; item: It
     const a = await autorizarComSenha(supabase, senha);
     if (a.erro) { setOcupado(null); return setErro(a.erro); }
     const { data, error } = await supabase.rpc('assinar', {
-      p_id: s.id, p_aprovar: aprovar, p_obs: modo === 'gozo' && aprovar ? null : obs.trim() || null,
+      p_id: s.id, p_aprovar: aprovar, p_obs: modo === 'gozo' && aprovar && motivo !== 'Outros' ? null : obs.trim() || null,
       p_no_lugar_de: direta ? null : vaga || null,
       p_motivo_ausencia: pedeMotivo || (!aprovar && motivo) ? motivo || null : null,
       p_outra_ciente: aprovar && sozinho,
@@ -136,13 +137,13 @@ export function AcoesAssinatura({ s, item, onFeito }: { s: Solicitacao; item: It
           )}
           {substituto && (
             <p className="w-full text-warning">
-              Você assina como substituto: só na ausência {regraUm && s.pendentes.length > 1 ? `de todos (${ausenteDe})` : 'do titular'} por férias ou afastamento médico.
+              Você assina como substituto: só na ausência {regraUm && s.pendentes.length > 1 ? `de todos (${ausenteDe})` : 'do titular'} (férias, afastamento médico ou outro motivo que você descreve).
             </p>
           )}
           {escolhaVaga && (
             <label className="flex min-w-56 flex-col gap-1">
               <span className="text-xs font-semibold text-tinta-suave">{substituto ? 'Assinar no lugar de' : 'Assinar como'}</span>
-              <Escolha valor={vaga} onChange={setVaga} rotulo={substituto ? 'Assinar no lugar de' : 'Assinar como'} compacto
+              <Selecao valor={vaga} onChange={setVaga} rotulo={substituto ? 'Assinar no lugar de' : 'Assinar como'} compacto
                 opcoes={item.vagas.map((v, n) => ({
                   valor: v, rotulo: item.rotulos[n] || rotuloDe(v),
                   detalhe: item.ausentes.includes(v) ? 'ausência registrada' : undefined,
@@ -161,8 +162,15 @@ export function AcoesAssinatura({ s, item, onFeito }: { s: Solicitacao; item: It
           {pedeMotivo && (
             <label className="flex min-w-56 flex-col gap-1">
               <span className="text-xs font-semibold text-tinta-suave">Por que {ausenteDe} está ausente? *</span>
-              <Escolha valor={motivo} onChange={(v) => setMotivo(v as MotivoAusencia)} rotulo="Motivo da ausência" compacto placeholder="Escolha"
+              <Selecao valor={motivo} onChange={(v) => setMotivo(v as MotivoAusencia)} rotulo="Motivo da ausência" compacto
                 opcoes={MOTIVOS_AUSENCIA.map((m) => ({ valor: m, rotulo: m }))} />
+            </label>
+          )}
+          {pedeMotivo && motivo === 'Outros' && (
+            <label className="flex w-full flex-col gap-1">
+              <span className="text-xs font-semibold text-tinta-suave">Qual é o motivo? *</span>
+              <input value={obs} maxLength={300} onChange={(e) => setObs(e.target.value)} className={inputCls}
+                placeholder="Ex.: licença-prêmio, curso, licença-maternidade" />
             </label>
           )}
           {!pedeMotivo && substituto && (

@@ -9,6 +9,7 @@ import { MOTIVOS_AUSENCIA, periodo, rotuloEtapa, type MotivoAusencia } from '@/l
 import { PAPEIS, type Papel, type Perfil } from '@/lib/types';
 import Escolha from '@/components/Escolha';
 import { Aviso, Botao, Cabecalho, Campo, Selo, TabelaWrap, Vazio, inputCls, tdCls, thCls } from '@/components/ui';
+import Selecao from '@/components/Selecao';
 
 type Chefia = { id: string; nome: string; papel: Papel; cargo: string | null; unidade_id: string; unidade: { nome: string } | null; unidades: string[] };
 type Ausencia = {
@@ -81,6 +82,7 @@ export default function Ausencias({ perfil }: { perfil: Perfil }) {
     if (!form) return;
     if (!form.perfil_id) return setErro('Escolha a pessoa.');
     if (!form.motivo) return setErro('Escolha o motivo.');
+    if (form.motivo === 'Outros' && form.obs.trim().length < 3) return setErro('Você escolheu "Outros": escreva o motivo na observação.');
     if (!form.inicio || !form.fim || form.fim < form.inicio) return setErro('Confira o período.');
     setOcupado('form');
     const { error } = await supabase.rpc('registrar_ausencia', {
@@ -168,7 +170,7 @@ export default function Ausencias({ perfil }: { perfil: Perfil }) {
                   }))} />
               </Campo>
               <Campo rotulo="Motivo *">
-                <Escolha valor={form.motivo} onChange={(v) => setForm({ ...form, motivo: v as MotivoAusencia })} rotulo="Motivo" placeholder="Escolha"
+                <Selecao valor={form.motivo} onChange={(v) => setForm({ ...form, motivo: v as MotivoAusencia })} rotulo="Motivo"
                   opcoes={MOTIVOS_AUSENCIA.map((m) => ({ valor: m, rotulo: m }))} />
               </Campo>
               <Campo rotulo="De *">
@@ -178,8 +180,10 @@ export default function Ausencias({ perfil }: { perfil: Perfil }) {
               <Campo rotulo="Até *">
                 <input type="date" value={form.fim} min={form.inicio} onChange={(e) => setForm({ ...form, fim: e.target.value })} className={inputCls} />
               </Campo>
-              <Campo rotulo="Observação (opcional)" className="sm:col-span-2 xl:col-span-5" dica="Não informe diagnóstico: basta o motivo e o período.">
-                <input value={form.obs} maxLength={300} onChange={(e) => setForm({ ...form, obs: e.target.value })} className={inputCls} />
+              <Campo rotulo={form.motivo === 'Outros' ? 'Qual é o motivo? *' : 'Observação (opcional)'} className="sm:col-span-2 xl:col-span-5"
+                dica="Não informe diagnóstico: basta o motivo e o período.">
+                <input value={form.obs} maxLength={300} onChange={(e) => setForm({ ...form, obs: e.target.value })} className={inputCls}
+                  placeholder={form.motivo === 'Outros' ? 'Ex.: licença-prêmio, curso, licença-maternidade' : undefined} />
               </Campo>
             </div>
             <div className="mt-4 flex justify-end gap-2">

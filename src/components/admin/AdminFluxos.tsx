@@ -11,6 +11,7 @@ import {
 import Escolha, { type Opcao } from '@/components/Escolha';
 import { Aviso, Botao, Campo, CampoBusca, inputCls } from '@/components/ui';
 import DiagramaCaminho from './DiagramaCaminho';
+import Selecao from '@/components/Selecao';
 
 type Pessoa = { id: string; nome: string; matricula: string; cargo: string | null; fluxo_id: string | null; ativo: boolean };
 
@@ -438,10 +439,15 @@ function EditorVaga({ vaga, onChange, pessoas, cargos }: { vaga: VagaFluxo; onCh
   const padrao: Record<TipoVaga, string> = { unidade: 'gerente', papel: 'direcao', cargo: '', pessoa: '' };
   return (
     <div className="grid min-w-0 flex-1 gap-1.5 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
-      <Escolha valor={vaga.tipo} onChange={(t) => onChange({ tipo: t as TipoVaga, valor: padrao[t as TipoVaga] })} opcoes={tipos} rotulo="Tipo de assinante" compacto />
-      <Escolha valor={vaga.valor} onChange={(v) => onChange({ ...vaga, valor: v })} opcoes={opcoes} compacto livre={vaga.tipo === 'cargo'}
-        rotulo={vaga.tipo === 'pessoa' ? 'Pessoa' : vaga.tipo === 'cargo' ? 'Cargo' : 'Qual'}
-        placeholder={vaga.tipo === 'pessoa' ? 'Digite o nome ou a matrícula' : vaga.tipo === 'cargo' ? 'Digite o cargo (como está no cadastro)' : 'Escolha'} />
+      <Selecao valor={vaga.tipo} onChange={(t) => onChange({ tipo: t as TipoVaga, valor: padrao[t as TipoVaga] })} opcoes={tipos} rotulo="Tipo de assinante" compacto />
+      {vaga.tipo === 'unidade' || vaga.tipo === 'papel' ? (
+        <Selecao valor={vaga.valor} onChange={(v) => onChange({ ...vaga, valor: v })} opcoes={opcoes} compacto rotulo="Qual" />
+      ) : (
+        <Escolha valor={vaga.valor} onChange={(v) => onChange({ ...vaga, valor: v })} opcoes={opcoes} compacto livre={vaga.tipo === 'cargo'}
+          rotulo={vaga.tipo === 'pessoa' ? 'Pessoa' : 'Cargo'}
+          foraDaLista={vaga.tipo === 'pessoa' ? 'Cadastre a pessoa em Usuários antes.' : undefined}
+          placeholder={vaga.tipo === 'pessoa' ? 'Digite o nome ou a matrícula' : 'Digite o cargo (pode ser um que ainda não existe)'} />
+      )}
     </div>
   );
 }

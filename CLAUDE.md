@@ -38,7 +38,8 @@ src/components/telas/*        uma tela por arquivo (Inicio, ParaAssinar, BaixaRH
 src/components/admin/*        Administração: Usuários, Fluxos de assinatura, Unidades, Segurança, Auditoria
 src/components/solicitacoes/  CartaoSolicitacao, Lista, Acoes (assinar/negar/cancelar)
 src/components/assinatura/    CampoAssinatura (senha → token de uso único), Comprovante
-src/components/Escolha.tsx    campo de escolha com busca (substitui <select>)
+src/components/Escolha.tsx    campo de escolha com busca (listas grandes: pessoas, unidades, fluxos, cargos)
+src/components/Selecao.tsx    lista suspensa simples (poucas opções fixas)
 src/components/Janela.tsx     modal (portal no body, fecha no Esc/fora)
 src/components/ui.tsx         Botao, Campo, Aviso, Selo, Cabecalho, Segmentos, Abas, CampoBusca, TabelaWrap…
 src/lib/solicitacoes.ts       tipos do pedido, CATEGORIAS, fluxo (Etapa, VagaFluxo, Rotas), linhaDoTempo, frase
@@ -51,8 +52,15 @@ supabase/0NN_*.sql            migrações, numeradas e em ordem
 
 ## Regras de interface (obrigatórias)
 
-1. **Nunca usar `<select>` nativo.** Use `Escolha` (o usuário digita e as opções aparecem embaixo).
-   `vazio="Todas"` para opção vazia, `livre` para aceitar texto digitado, `compacto` em filtros.
+1. **Escolha de opções**:
+   - Poucas opções fixas (até ~8: tipo de pedido, situação, motivo, tipo de acesso, tipo de assinante) → `Selecao`
+     (lista suspensa; no celular abre o seletor do aparelho). Nunca `<select>` solto: use o componente.
+   - Listas grandes ou que crescem (pessoas, unidades, fluxos, cargos, protocolos) → `Escolha` (digita e filtra).
+     `vazio="Todas"` para opção vazia, `livre` quando pode aceitar texto novo (ex.: cargo), `foraDaLista` com a dica do
+     que fazer quando não acha. O que a pessoa digita nunca some calado: vira o valor (livre), escolhe a opção que bate,
+     ou fica no campo com aviso "não está na lista".
+   - Lista fixa que pode não cobrir tudo → opção **"Outros"** + campo para escrever o motivo (obrigatório),
+     validado também no banco (ex.: tipo de atestado, motivo de ausência).
 2. **Celular primeiro**: testar em 390px de largura. Alvos de toque ≥ 40px, barras de ação fixas no rodapé
    (`bottom-[calc(4rem+env(safe-area-inset-bottom))]` acima do menu inferior; `lg:left-72` no computador),
    nada de rolagem lateral (`min-w-0` em flex/grid).
@@ -107,7 +115,7 @@ Pedido e assinatura assinados não podem ser alterados (triggers). `verificar_do
 
 ## Banco: como mexer
 
-- **Sempre** uma migração nova `supabase/0NN_nome.sql` (próxima: **012**), idempotente (`create or replace`, `if not exists`,
+- **Sempre** uma migração nova `supabase/0NN_nome.sql` (próxima: **013**), idempotente (`create or replace`, `if not exists`,
   `drop ... if exists`), com cabeçalho explicando o que faz e "Rodar depois do 0NN".
 - Funções novas: `security definer set search_path = public`; no fim, `revoke execute ... from public, anon` e
   `grant execute ... to authenticated` só no que a tela chama. Função usada em política RLS precisa de grant para `authenticated`.
@@ -140,7 +148,7 @@ Em `.claude/skills/`, trazidas do ECC (MIT) com uma nota "Neste projeto" no topo
 
 ## Cuidado
 
-- Não reverter decisões já tomadas com o Matheus: assinatura **só com senha** (sem desenho), selects trocados por `Escolha`,
+- Não reverter decisões já tomadas com o Matheus: assinatura **só com senha** (sem desenho), `Selecao` para poucas opções e `Escolha` para listas grandes, "Outros" com motivo escrito,
   fluxos configuráveis em vez de regras fixas, opção "seguir só com a minha assinatura" disponível em todos os fluxos.
 - Dados de funcionários são pessoais: não colar dados reais em issues, commits ou prints públicos.
 - Segurança já configurada no painel do Supabase (nov/2026): Site URL = `https://siger-rh-fspss.vercel.app`;

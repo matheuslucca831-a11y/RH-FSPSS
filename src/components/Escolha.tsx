@@ -15,9 +15,13 @@ const normalizar = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toL
  * Substitui as listas suspensas (select) do sistema.
  *  - vazio: texto da opção "nenhuma" (ex.: "Todas"); se não vier, o campo exige uma escolha
  *  - livre: aceita também o que foi digitado (ex.: um cargo que não está na lista)
+ *  - foraDaLista: dica mostrada quando a pessoa digita algo que não está na lista (campo não livre)
+ *
+ * O que foi digitado nunca some calado: num campo livre vira o valor; nos outros, se bater com
+ * uma opção, ela é escolhida; se não bater, o texto fica no campo com o aviso de que não está na lista.
  */
 export default function Escolha({
-  valor, onChange, opcoes, placeholder = 'Digite para buscar', vazio, rotulo, id, className = '', desabilitado = false, compacto = false, livre = false,
+  valor, onChange, opcoes, placeholder = 'Digite para buscar', vazio, rotulo, id, className = '', desabilitado = false, compacto = false, livre = false, foraDaLista,
 }: {
   valor: string;
   onChange: (valor: string) => void;
@@ -30,6 +34,7 @@ export default function Escolha({
   desabilitado?: boolean;
   compacto?: boolean;
   livre?: boolean;
+  foraDaLista?: string;
 }) {
   const auto = useId();
   const idCampo = id ?? auto;
@@ -38,6 +43,8 @@ export default function Escolha({
   const [texto, setTexto] = useState('');
   const [ativo, setAtivo] = useState(0);
   const [paraCima, setParaCima] = useState(false);
+  /** texto digitado que não está na lista (fica visível com aviso, em vez de sumir) */
+  const [pendente, setPendente] = useState<string | null>(null);
   const caixa = useRef<HTMLDivElement>(null);
   const lista = useRef<HTMLUListElement>(null);
 
@@ -69,10 +76,29 @@ export default function Escolha({
     setParaCima(abaixo < 280 && acima > abaixo);
   }, [aberto]);
 
+  // Valor trocado por fora (ex.: limpar o formulário): some o aviso
+  useEffect(() => { setPendente(null); }, [valor]);
+
+  /** Fecha a lista sem perder o que foi digitado */
+  const fecharGuardando = useRef<() => void>(() => {});
+  fecharGuardando.current = () => {
+    const t = texto.trim();
+    setAberto(false);
+    setTexto('');
+    if (!t) return;
+    if (livre) { onChange(t); setPendente(null); return; }
+    const n = normalizar(t);
+    const reais = filtradas.filter((o) => o.valor !== '' || vazio === undefined);
+    const exata = todas.find((o) => normalizar(o.rotulo) === n);
+    const unica = reais.length === 1 ? reais[0] : undefined;
+    const achada = exata ?? unica;
+    if (achada) { onChange(achada.valor); setPendente(null); } else setPendente(t);
+  };
+
   // Fecha ao tocar fora
   useEffect(() => {
     if (!aberto) return;
-    const fora = (e: PointerEvent) => { if (!caixa.current?.contains(e.target as Node)) { setAberto(false); setTexto(''); } };
+    const fora = (e: PointerEvent) => { if (!caixa.current?.contains(e.target as Node)) fecharGuardando.current(); };
     document.addEventListener('pointerdown', fora);
     return () => document.removeEventListener('pointerdown', fora);
   }, [aberto]);
@@ -84,6 +110,7 @@ export default function Escolha({
 
   function escolher(o: Opcao) {
     onChange(o.valor);
+    setPendente(null);
     setAberto(false);
     setTexto('');
   }
@@ -93,10 +120,10 @@ export default function Escolha({
     else if (e.key === 'ArrowUp') { e.preventDefault(); setAtivo((a) => Math.max(a - 1, 0)); }
     else if (e.key === 'Enter') { if (aberto && filtradas[ativo]) { e.preventDefault(); escolher(filtradas[ativo]); } }
     else if (e.key === 'Escape') { setAberto(false); setTexto(''); }
-    else if (e.key === 'Tab') { if (livre && texto.trim()) onChange(texto.trim()); setAberto(false); setTexto(''); }
+    else if (e.key === 'Tab') fecharGuardando.current();
   }
 
-  const mostrado = aberto ? texto : escolhida?.rotulo ?? (valor === '' && vazio !== undefined ? vazio : '');
+  const mostrado = aberto ? texto : pendente ?? escolhida?.rotulo ?? (valor === '' && vazio !== undefined ? vazio : '');
 
   return (
     // preventDefault no clique: dentro de um <label>, o clique numa opção não reabre a lista
@@ -115,16 +142,17 @@ export default function Escolha({
           disabled={desabilitado}
           value={mostrado}
           placeholder={aberto ? escolhida?.rotulo ?? placeholder : placeholder}
-          onFocus={() => { setAberto(true); setAtivo(0); }}
+          onFocus={() => { if (pendente) setTexto(pendente); setAberto(true); setAtivo(0); }}
           onClick={() => setAberto(true)}
-          onChange={(e) => { setTexto(e.target.value); setAberto(true); setAtivo(0); }}
+          onChange={(e) => { setTexto(e.target.value); setPendente(null); setAberto(true); setAtivo(0); }}
           onKeyDown={tecla}
-          className={`w-full rounded-xl border border-linha bg-white pl-4 pr-16 text-sm text-ink-charcoal outline-none transition-colors placeholder:text-slate-gray/70 focus:border-electric-cobalt focus:ring-2 focus:ring-electric-cobalt/20 disabled:bg-faint-gray disabled:text-slate-gray ${
+          aria-invalid={!!pendente || undefined}
+          className={`w-full rounded-xl border ${pendente ? 'border-warning' : 'border-linha'} bg-white pl-4 pr-16 text-sm text-ink-charcoal outline-none transition-colors placeholder:text-slate-gray/70 focus:border-electric-cobalt focus:ring-2 focus:ring-electric-cobalt/20 disabled:bg-faint-gray disabled:text-slate-gray ${
             compacto ? 'min-h-[40px] py-2' : 'min-h-[44px] py-2.5'}`}
         />
         <span className="absolute inset-y-0 right-2 flex items-center gap-0.5">
-          {vazio !== undefined && valor !== '' && !desabilitado && (
-            <button type="button" aria-label="Limpar" onClick={(e) => { e.preventDefault(); onChange(''); }}
+          {((vazio !== undefined && valor !== '') || pendente) && !desabilitado && (
+            <button type="button" aria-label="Limpar" onClick={(e) => { e.preventDefault(); setPendente(null); onChange(''); }}
               className="flex size-7 items-center justify-center rounded-full text-slate-gray hover:bg-faint-gray">
               <X className="size-3.5" aria-hidden />
             </button>
@@ -132,10 +160,17 @@ export default function Escolha({
           <ChevronDown className={`pointer-events-none size-4 text-slate-gray transition-transform ${aberto ? 'rotate-180' : ''}`} aria-hidden />
         </span>
       </div>
+      {pendente && !aberto && (
+        <p role="alert" className="mt-1 text-xs text-warning">
+          &ldquo;{pendente}&rdquo; não está na lista. Escolha uma das opções.{foraDaLista ? ` ${foraDaLista}` : ''}
+        </p>
+      )}
       {aberto && !desabilitado && (
         <ul ref={lista} id={idLista} role="listbox"
           className={`absolute left-0 right-0 z-50 max-h-64 ${paraCima ? 'bottom-full mb-1' : 'mt-1'} overflow-y-auto rounded-xl border border-linha bg-white p-1 shadow-xl`}>
-          {filtradas.length === 0 && <li className="px-3 py-2.5 text-sm text-slate-gray">Nada encontrado</li>}
+          {filtradas.length === 0 && (
+            <li className="px-3 py-2.5 text-sm text-slate-gray">Nada encontrado{foraDaLista ? `. ${foraDaLista}` : ''}</li>
+          )}
           {filtradas.slice(0, LIMITE).map((o, i) => (
             <li key={`${o.valor}-${i}`} id={`${idLista}-${i}`} data-i={i} role="option" aria-selected={o.valor === valor}
               onPointerDown={(e) => e.preventDefault()}

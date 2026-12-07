@@ -18,6 +18,7 @@ import { AcaoArquivar, AcaoExcluir, AcoesAssinatura } from '@/components/solicit
 import { buscarFila } from '@/lib/fila';
 import { usePerfil } from '@/lib/contextoPerfil';
 import Escolha from '@/components/Escolha';
+import Selecao from '@/components/Selecao';
 
 /** Direção e Coordenação: tabela de todas as solicitações (ou do arquivo) com filtros */
 export default function TodasSolicitacoes({ usuarioId, arquivo = false }: { usuarioId: string; arquivo?: boolean }) {
@@ -102,11 +103,11 @@ export default function TodasSolicitacoes({ usuarioId, arquivo = false }: { usua
         </Campo>
         <div className={`${verFiltros ? 'contents' : 'hidden'} sm:contents`}>
         <Campo rotulo="Situação">
-          <Escolha valor={situacao} onChange={(v) => setSituacao(v as Situacao | '')} vazio="Todas" rotulo="Situação"
+          <Selecao valor={situacao} onChange={(v) => setSituacao(v as Situacao | '')} vazio="Todas" rotulo="Situação"
             opcoes={SITUACOES.filter((x) => !arquivo || !x.startsWith('Aguardando')).map((x) => ({ valor: x, rotulo: x }))} />
         </Campo>
         <Campo rotulo="Pedido">
-          <Escolha valor={cat} onChange={(v) => setCat(v as Categoria | '')} vazio="Todos" rotulo="Pedido"
+          <Selecao valor={cat} onChange={(v) => setCat(v as Categoria | '')} vazio="Todos" rotulo="Pedido"
             opcoes={(Object.keys(CATEGORIAS) as Categoria[]).map((c) => ({ valor: c, rotulo: CATEGORIAS[c].titulo }))} />
         </Campo>
         <Campo rotulo="Unidade" className="lg:col-span-2">

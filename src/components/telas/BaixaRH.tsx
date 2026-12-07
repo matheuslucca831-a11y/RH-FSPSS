@@ -11,6 +11,7 @@ import { CATEGORIAS, dataCurta, periodo, rotuloEtapa, rotuloTipo, type Categoria
 import { Aviso, Botao, Cabecalho, Campo, CampoBusca, Segmentos, Vazio, inputCls } from '@/components/ui';
 import { Paginacao, usePaginacao } from '@/components/Paginacao';
 import Escolha from '@/components/Escolha';
+import Selecao from '@/components/Selecao';
 
 type Visao = 'pendentes' | 'baixados';
 
@@ -110,7 +111,7 @@ export default function BaixaRH() {
       <div className="dock-card mt-4 grid gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-6">
         <Campo rotulo="Buscar" className="sm:col-span-2"><CampoBusca valor={busca} onChange={setBusca} placeholder="Nome, matrícula ou protocolo" /></Campo>
         <Campo rotulo="Pedido">
-          <Escolha valor={cat} onChange={(v) => setCat(v as Categoria | '')} vazio="Todos" rotulo="Pedido"
+          <Selecao valor={cat} onChange={(v) => setCat(v as Categoria | '')} vazio="Todos" rotulo="Pedido"
             opcoes={(Object.keys(CATEGORIAS) as Categoria[]).map((c) => ({ valor: c, rotulo: CATEGORIAS[c].titulo }))} />
         </Campo>
         <Campo rotulo="Unidade">

@@ -42,7 +42,7 @@ export const CATEGORIAS: Record<Categoria, { titulo: string; descricao: string; 
   },
 };
 
-export const SUBTIPOS_ATESTADO = ['Médico', 'Acompanhante', 'Comparecimento', 'Doação de sangue'];
+export const SUBTIPOS_ATESTADO = ['Médico', 'Acompanhante', 'Comparecimento', 'Doação de sangue', 'Outros'];
 
 export const SITUACOES: Situacao[] = ['Aguardando assinatura', 'Aprovado', 'Negado', 'Cancelado'];
 export const SITUACOES_ABERTAS: Situacao[] = ['Aguardando assinatura'];
@@ -58,7 +58,8 @@ export const umDia = (categoria: Categoria) => categoria === 'saida' || categori
 export const ANEXO_TIPOS = ['application/pdf', 'image/png', 'image/jpeg'];
 export const ANEXO_MAX_MB = 10;
 
-export const MOTIVOS_AUSENCIA = ['Férias', 'Afastamento médico'] as const;
+/** 'Outros' exige descrever o motivo (observação) */
+export const MOTIVOS_AUSENCIA = ['Férias', 'Afastamento médico', 'Outros'] as const;
 export type MotivoAusencia = (typeof MOTIVOS_AUSENCIA)[number];
 
 /** Rótulos das etapas antigas (assinaturas de antes dos fluxos configuráveis guardavam só o código) */

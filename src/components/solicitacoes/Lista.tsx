@@ -8,6 +8,7 @@ import { CampoBusca, campoCls, Vazio } from '@/components/ui';
 import { Paginacao, usePaginacao } from '@/components/Paginacao';
 import CartaoSolicitacao from './CartaoSolicitacao';
 import Escolha from '@/components/Escolha';
+import Selecao from '@/components/Selecao';
 
 type Props = {
   itens: Solicitacao[] | undefined;
@@ -48,7 +49,7 @@ export default function ListaSolicitacoes({ itens, mostrarSolicitante, acoes, de
       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
         <CampoBusca valor={busca} onChange={setBusca} className="w-full min-w-56 flex-1 sm:w-auto"
           placeholder={mostrarSolicitante ? 'Buscar nome, matrícula ou protocolo' : 'Buscar protocolo ou tipo'} />
-        <Escolha valor={cat} onChange={(v) => setCat(v as Categoria | '')} vazio="Todos os tipos" rotulo="Tipo de pedido" compacto
+        <Selecao valor={cat} onChange={(v) => setCat(v as Categoria | '')} vazio="Todos os tipos" rotulo="Tipo de pedido" compacto
           className="min-w-44 flex-1 sm:w-56 sm:flex-none" opcoes={(Object.keys(CATEGORIAS) as Categoria[]).map((c) => ({ valor: c, rotulo: CATEGORIAS[c].titulo }))} />
         {comUnidade && unidades.length > 1 && (
           <Escolha valor={unidade} onChange={setUnidade} vazio="Todas as unidades" rotulo="Unidade" compacto placeholder="Digite a unidade"
