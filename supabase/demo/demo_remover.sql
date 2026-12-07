@@ -1,9 +1,9 @@
 -- =====================================================================
--- SIGER RH | Remove os DADOS DE DEMONSTRAÇÃO (matrícula começando com "demo")
+-- SIGER RH | Remove os DADOS DE DEMONSTRAÇÃO (acessos marcados como demo pelo demo_dados.sql)
 -- Apaga os pedidos deles (com assinaturas e histórico) e os acessos.
 -- =====================================================================
 do $$
-declare ids uuid[] := array(select id from public.perfis where matricula like 'demo%');
+declare ids uuid[] := array(select id from auth.users where raw_app_meta_data->>'demo' = 'true' or email like 'demo%@rh12.com');
 begin
   alter table public.assinaturas disable trigger user;
   alter table public.solicitacoes disable trigger user;
