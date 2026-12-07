@@ -115,7 +115,7 @@ Pedido e assinatura assinados não podem ser alterados (triggers). `verificar_do
 
 ## Banco: como mexer
 
-- **Sempre** uma migração nova `supabase/0NN_nome.sql` (próxima: **013**), idempotente (`create or replace`, `if not exists`,
+- **Sempre** uma migração nova `supabase/0NN_nome.sql` (próxima: **014**), idempotente (`create or replace`, `if not exists`,
   `drop ... if exists`), com cabeçalho explicando o que faz e "Rodar depois do 0NN".
 - Funções novas: `security definer set search_path = public`; no fim, `revoke execute ... from public, anon` e
   `grant execute ... to authenticated` só no que a tela chama. Função usada em política RLS precisa de grant para `authenticated`.
