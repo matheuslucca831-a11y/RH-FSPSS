@@ -1,5 +1,6 @@
 'use client';
 
+import { mensagemErro } from '@/lib/formato';
 import { useMemo, useState } from 'react';
 import { CheckCheck, CheckSquare, KeyRound, Loader2, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -77,7 +78,7 @@ export default function ParaAssinar({ perfil }: { perfil: Perfil }) {
       });
       if (error) {
         const s = grupos.voce.find((x) => x.id === id);
-        falhas.push(`${s?.solicitante_nome ?? 'Pedido'}: ${error.message}`);
+        falhas.push(`${s?.solicitante_nome ?? 'Pedido'}: ${mensagemErro(error)}`);
       } else feitos += 1;
       setLote({ feitos, total: marcadosValidos.length });
     }

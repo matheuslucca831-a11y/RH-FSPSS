@@ -1,5 +1,6 @@
 'use client';
 
+import { mensagemErro } from '@/lib/formato';
 import { KeyRound, ShieldCheck } from 'lucide-react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -10,7 +11,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 export async function autorizarComSenha(supabase: SupabaseClient, senha: string): Promise<{ token: string | null; erro?: string }> {
   if (!senha) return { token: null, erro: 'Digite a sua senha para assinar.' };
   const { data, error } = await supabase.rpc('confirmar_senha', { p_senha: senha });
-  if (error) return { token: null, erro: error.message };
+  if (error) return { token: null, erro: mensagemErro(error) };
   if (!data) return { token: null, erro: 'Senha incorreta.' };
   return { token: data as string };
 }

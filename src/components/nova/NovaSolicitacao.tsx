@@ -169,7 +169,7 @@ export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: 
       const { error } = await supabase.storage.from('comprovantes').upload(caminho, arquivo, { contentType: arquivo.type, upsert: false });
       if (error) {
         setEnviando(false);
-        return setErro(`Não foi possível enviar o comprovante: ${error.message}`);
+        return setErro(`Não foi possível enviar o comprovante: ${mensagemErro(error)}`);
       }
     }
 

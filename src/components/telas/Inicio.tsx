@@ -7,7 +7,7 @@ import { iniciais } from '@/components/Shell';
 import { createClient } from '@/lib/supabase/client';
 import { useConsulta } from '@/lib/cacheTela';
 import { buscarFila } from '@/lib/fila';
-import { competenciaAtual } from '@/lib/formato';
+import { competenciaAtual, mensagemErro } from '@/lib/formato';
 import { CATEGORIAS, dataCurta, periodo, rotuloTipo, type Solicitacao } from '@/lib/solicitacoes';
 import { PAPEIS, type Perfil } from '@/lib/types';
 import { Aviso, Selo, TabelaWrap, tdCls, thCls } from '@/components/ui';
@@ -38,7 +38,7 @@ export default function Inicio({ perfil }: { perfil: Perfil }) {
       gestao ? conta().gte('criado_em', competenciaAtual()) : null,
       rh ? conta().eq('situacao', 'Aprovado').is('baixa_em', null) : null,
     ]);
-    if (ult.error) throw new Error(ult.error.message);
+    if (ult.error) throw new Error(mensagemErro(ult.error));
     return {
       ultimos: (ult.data ?? []) as unknown as Solicitacao[],
       minhasAbertas: abertas.count ?? 0,

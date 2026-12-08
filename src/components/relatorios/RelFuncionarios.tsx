@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/client';
 import { useConsulta } from '@/lib/cacheTela';
 import { buscarTudo } from '@/lib/buscarTudo';
 import { baixarCSV } from '@/lib/csv';
-import { normalizar } from '@/lib/formato';
+import { normalizar, mensagemErro } from '@/lib/formato';
 import { PAPEIS, type Papel } from '@/lib/types';
 import { Aviso } from '@/components/ui';
 import Escolha from '@/components/Escolha';
@@ -30,7 +30,7 @@ export default function RelFuncionarios() {
         .order('nome').order('id').range(de, ate)),
       supabase.from('fluxos').select('id, nome'),
     ]);
-    if (p.error) throw new Error(p.error.message ?? 'Erro ao carregar os funcionários.');
+    if (p.error) throw new Error(mensagemErro(p.error));
     return { pessoas: (p.data ?? []) as unknown as Pessoa[], fluxos: new Map((f.data ?? []).map((x) => [x.id as string, x.nome as string])) };
   });
 

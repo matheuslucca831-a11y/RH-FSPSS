@@ -6,7 +6,7 @@ import { Download, FileSearch } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useConsulta } from '@/lib/cacheTela';
 import { buscarTudo } from '@/lib/buscarTudo';
-import { dataHoraBR, hojeISO, normalizar, somarDias } from '@/lib/formato';
+import { dataHoraBR, hojeISO, normalizar, somarDias, mensagemErro } from '@/lib/formato';
 import { baixarCSV } from '@/lib/csv';
 import { Aviso, Botao, Campo, CampoBusca, TabelaWrap, inputCls, tdCls, thCls } from '@/components/ui';
 import { Paginacao, usePaginacao } from '@/components/Paginacao';
@@ -58,7 +58,7 @@ export default function AdminAuditoria() {
       .select('id, criado_em, usuario_nome, acao, alvo_tipo, alvo_nome, detalhe')
       .gte('criado_em', `${de}T00:00:00-03:00`).lte('criado_em', `${ate}T23:59:59-03:00`)
       .order('criado_em', { ascending: false }).order('id', { ascending: false }).range(i, f));
-    if (r.error) throw new Error(r.error.message ?? 'Erro ao carregar a auditoria.');
+    if (r.error) throw new Error(mensagemErro(r.error));
     return r.data ?? [];
   }, [de, ate]);
 

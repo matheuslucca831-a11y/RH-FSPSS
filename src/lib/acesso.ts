@@ -28,10 +28,9 @@ export async function descobrirEtapa(supabase: SupabaseClient): Promise<{ etapa:
   const { data, error } = await supabase.rpc('minha_seguranca');
   const seg = (data as Seguranca | null) ?? null;
   if (error) {
-    console.error('minha_seguranca:', error);
-    return { etapa: 'bloqueado', seg, motivo: `O banco recusou a consulta de acesso (${error.message}). Confira se os scripts 001 e 005 foram rodados.` };
+    return { etapa: 'bloqueado', seg, motivo: 'Não foi possível conferir o seu acesso agora. Tente de novo em instantes; se continuar, procure o RH.' };
   }
-  if (!seg) return { etapa: 'bloqueado', seg, motivo: 'Este login não tem perfil no SIGER RH. Para o primeiro acesso, rode o script 002 com a sua matrícula.' };
+  if (!seg) return { etapa: 'bloqueado', seg, motivo: 'Este login não tem cadastro no SIGER RH. Procure o RH.' };
   if (!seg.ativo) return { etapa: 'bloqueado', seg, motivo: 'Este acesso está desativado. Procure a Direção ou o RH da sua unidade.' };
 
   if (seg.mfa_exigido && !seg.mfa_ok) {
@@ -142,12 +141,10 @@ export function iniciarCadastroMfa(supabase: SupabaseClient): Promise<CadastroMf
       const nome = `SIGER RH ${new Date().toLocaleString('pt-BR')} ${Math.random().toString(36).slice(2, 6)}`;
       const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: nome, issuer: 'SIGER RH' });
       if (error || !data) {
-        console.error('Cadastro da verificação em duas etapas:', error);
         return { erro: explicarErroMfa(error?.message ?? 'sem resposta do Supabase') };
       }
       return { fator: { id: data.id, qr: qrSeguro(data.totp.qr_code), segredo: data.totp.secret } };
     } catch (e) {
-      console.error('Cadastro da verificação em duas etapas:', e);
       return { erro: explicarErroMfa(e instanceof Error ? e.message : String(e)) };
     }
   })();

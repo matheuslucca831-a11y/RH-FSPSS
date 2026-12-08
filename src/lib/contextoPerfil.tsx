@@ -82,7 +82,7 @@ export function ProvedorPerfil({ children }: { children: React.ReactNode }) {
           .eq('id', session!.user.id)
           .maybeSingle();
         if (error || !data) {
-          return void setFalha(`Não foi possível ler o seu perfil${error ? ` (${error.message})` : ''}. Rode o script 005_correcao_acesso.sql no Supabase.`);
+          return void setFalha('Não foi possível ler o seu perfil. Saia e entre de novo; se continuar, procure o RH.');
         }
         p = data as unknown as Perfil;
       }

@@ -70,8 +70,14 @@ export const normalizar = (s?: string | null) =>
 
 /** Converte erros do Supabase em mensagens para o usuário */
 export function mensagemErro(e: { message?: string; code?: string } | null | undefined) {
-  if (!e) return 'Algo deu errado. Tente de novo.';
-  if (e.message?.includes('row-level security')) return 'Você não tem permissão para esta alteração.';
+  const geral = 'Algo deu errado. Tente de novo; se continuar, procure o RH.';
+  if (!e) return geral;
+  const m = e.message ?? '';
+  if (m.includes('row-level security') || e.code === '42501') return 'Você não tem permissão para esta alteração.';
   if (e.code === '23505') return 'Este registro já existe.';
-  return e.message ?? 'Algo deu errado. Tente de novo.';
+  // Erros técnicos do banco e da API não vão para a tela: não revelam nomes de tabelas e funções.
+  // As mensagens escritas pelo próprio sistema (código P0001) aparecem normalmente.
+  if (e.code && e.code !== 'P0001' && (/^[0-9A-Z]{5}$/.test(e.code) || e.code.startsWith('PGRST'))) return geral;
+  if (/relation|column|function|schema|syntax|permission denied|violates|does not exist/i.test(m)) return geral;
+  return m || geral;
 }

@@ -37,7 +37,7 @@ export default function LoginForm() {
     const { etapa: e, motivo: m } = await descobrirEtapa(supabase);
     if (e === 'liberado') {
       if (idaAoInicioRepetida()) {
-        setMotivoBloqueio('O sistema entrou em repetição ao abrir. Saia, entre de novo e, se continuar, rode o script 005_correcao_acesso.sql no Supabase.');
+        setMotivoBloqueio('O sistema entrou em repetição ao abrir. Saia e entre de novo; se continuar, procure o RH.');
         setEtapa('bloqueado');
         return;
       }

@@ -1,10 +1,11 @@
+import { mensagemErro } from '@/lib/formato';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ItemFila } from './solicitacoes';
 
 /** Pedidos aguardando a assinatura de quem está usando (o banco decide, função fila_assinaturas) */
 export async function buscarFila(supabase: SupabaseClient): Promise<ItemFila[]> {
   const { data, error } = await supabase.rpc('fila_assinaturas');
-  if (error) throw new Error(error.message ?? 'Erro ao carregar os pedidos para assinar.');
+  if (error) throw new Error(mensagemErro(error));
   return (data ?? []) as ItemFila[];
 }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { mensagemErro } from '@/lib/formato';
 import { useMemo } from 'react';
 import { History } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -14,7 +15,7 @@ export default function MinhasAnalises({ usuarioId, comUnidade }: { usuarioId: s
   const { dados, erro } = useConsulta(`analises:${usuarioId}`, async () => {
     const { data, error } = await supabase.from('assinaturas').select('solicitacao_id')
       .eq('por', usuarioId).order('criado_em', { ascending: false }).limit(1000);
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(mensagemErro(error));
     const ids = [...new Set((data ?? []).map((a) => a.solicitacao_id as string))];
     if (!ids.length) return [];
     const partes = await Promise.all(Array.from({ length: Math.ceil(ids.length / 150) }, (_, i) =>

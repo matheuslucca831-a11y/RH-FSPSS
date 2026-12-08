@@ -1,3 +1,4 @@
+import { mensagemErro } from '@/lib/formato';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { buscarTudo } from './buscarTudo';
 import { CAMPOS_SOLICITACAO, type Solicitacao } from './solicitacoes';
@@ -14,6 +15,6 @@ export async function buscarSolicitacoes(supabase: SupabaseClient, filtro: Filtr
   const res = await buscarTudo((de, ate) =>
     filtro(supabase.from('solicitacoes').select(CAMPOS_SOLICITACAO))
       .order('criado_em', { ascending: crescente }).order('id').range(de, ate));
-  if (res.error) throw new Error(res.error.message ?? 'Erro ao carregar as solicitações.');
+  if (res.error) throw new Error(mensagemErro(res.error));
   return (res.data ?? []) as unknown as Solicitacao[];
 }
