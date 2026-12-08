@@ -12,6 +12,7 @@ import { sairDoSistema, usePerfil } from '@/lib/contextoPerfil';
 import { rotasDo } from '@/lib/rotas';
 import { PAPEIS, type Perfil } from '@/lib/types';
 import Recado from '@/components/Recado';
+import BotaoTema from '@/components/BotaoTema';
 
 export const iniciais = (nome: string) => {
   const p = nome.trim().split(/\s+/).filter(Boolean);
@@ -105,7 +106,7 @@ export default function Shell({ perfil, children }: { perfil: Perfil; children: 
   return (
     <div className="min-h-dvh bg-papel lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
       {/* Barra superior no celular */}
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between bg-electric-cobalt px-4 text-white shadow-md lg:hidden">
+      <header className="cromo sticky top-0 z-30 flex h-16 items-center justify-between bg-electric-cobalt px-4 text-white shadow-md lg:hidden">
         <div className="flex min-w-0 items-center gap-3">
           <Image src="/emblema-fspss.png" alt="" width={44} height={56} className="h-10 w-auto rounded-md object-contain" priority />
           <div className="min-w-0">
@@ -113,6 +114,8 @@ export default function Shell({ perfil, children }: { perfil: Perfil; children: 
             <span className="block truncate text-[11px] font-medium text-powder-blue">{local}</span>
           </div>
         </div>
+        <div className="flex items-center gap-2">
+        <BotaoTema className="flex size-11 items-center justify-center rounded-xl bg-white/10 text-white hover:bg-white/20" />
         <button
           type="button"
           onClick={() => setAberto((v) => !v)}
@@ -123,6 +126,7 @@ export default function Shell({ perfil, children }: { perfil: Perfil; children: 
         >
           {aberto ? <X className="size-6" /> : <Menu className="size-6" />}
         </button>
+        </div>
       </header>
 
       {aberto && (
@@ -132,7 +136,7 @@ export default function Shell({ perfil, children }: { perfil: Perfil; children: 
       {/* Menu lateral */}
       <aside
         id="menu-lateral"
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-white/15 bg-electric-cobalt text-white transition-transform duration-200 ease-in-out
+        className={`cromo fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-white/15 bg-electric-cobalt text-white transition-transform duration-200 ease-in-out
           lg:sticky lg:top-0 lg:h-dvh lg:w-auto lg:translate-x-0 ${aberto ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:shadow-none'}`}
       >
         <div className="flex items-center justify-between border-b border-white/10 p-5 lg:justify-center">
@@ -210,7 +214,7 @@ export default function Shell({ perfil, children }: { perfil: Perfil; children: 
 
       <div className="flex min-h-dvh min-w-0 flex-col">
         {/* Barra superior desktop */}
-        <header className="sticky top-0 z-20 hidden h-16 items-center justify-between border-b border-white/15 bg-electric-cobalt px-8 text-white shadow-md lg:flex">
+        <header className="cromo sticky top-0 z-20 hidden h-16 items-center justify-between border-b border-white/15 bg-electric-cobalt px-8 text-white shadow-md lg:flex">
           <form role="search" onSubmit={buscar}
             className="flex w-80 items-center gap-2.5 rounded-full border border-white/20 bg-white/15 px-4 py-2 text-xs backdrop-blur-xs transition-all focus-within:border-white focus-within:bg-white/25 xl:w-96">
             <button type="submit" aria-label="Buscar" className="shrink-0 text-white/80 hover:text-white">
@@ -234,6 +238,7 @@ export default function Shell({ perfil, children }: { perfil: Perfil; children: 
               </div>
             )}
 
+            <BotaoTema className="flex size-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white shadow-xs transition-colors hover:bg-white/20" />
             {(perfil.papel !== 'funcionario' || totalPendentes > 0) && (
               <div className="relative" ref={areaAvisos}>
                 <button type="button" title="Notificações" aria-expanded={avisosAbertos}
@@ -248,7 +253,7 @@ export default function Shell({ perfil, children }: { perfil: Perfil; children: 
                   </span>
                 )}
                 {avisosAbertos && (
-                  <div className="absolute right-0 top-11 z-50 w-72 rounded-2xl border border-linha bg-white p-2 text-ink-charcoal shadow-xl">
+                  <div className="sem-cromo absolute right-0 top-11 z-50 w-72 rounded-2xl border border-linha bg-white p-2 text-ink-charcoal shadow-xl">
                     <p className="px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wider text-slate-gray">Notificações</p>
                     {totalPendentes === 0 ? (
                       <p className="px-3 pb-3 pt-1 text-xs text-slate-gray">Nada aguardando a sua análise.</p>

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { normalizarUrl } from '@/lib/url';
 import EnterProximo from '@/components/EnterProximo';
+import { SCRIPT_TEMA } from '@/components/BotaoTema';
 import '@fontsource-variable/inter';
 
 import './globals.css';
@@ -31,7 +32,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
+      <head>
+        {/* Tema escuro salvo: aplica antes de desenhar a tela (a CSP libera este script pelo hash) */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+      </head>
       <body className="antialiased">
         <EnterProximo />
         {children}

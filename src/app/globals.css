@@ -82,7 +82,7 @@ body {
 
 /* Componentes do Design System SIGER */
 .dock-card {
-  background-color: #ffffff;
+  background-color: var(--color-white);
   border: 1px solid var(--color-hairline);
   border-radius: 16px;
   box-shadow: var(--shadow-subtle);
@@ -114,7 +114,7 @@ body {
 }
 
 .dock-btn-ghost {
-  background-color: #ffffff;
+  background-color: var(--color-white);
   color: var(--color-ink-charcoal);
   font-weight: 500;
   font-size: 14px;
@@ -133,6 +133,127 @@ body {
 .dock-btn-ghost:hover {
   background-color: var(--color-faint-gray);
   border-color: var(--color-steel-gray);
+}
+
+/* =====================================================================
+   Tema escuro (botão da lua no topo). Só troca as variáveis de cor:
+   as telas continuam usando as mesmas classes (bg-white, text-ink-charcoal...).
+   .cromo        = barra lateral e topo azuis (ficam azul-marinho)
+   .sempre-claro = documento, relatório e o que vai para o papel (ficam brancos)
+   ===================================================================== */
+html[data-tema='escuro'] {
+  color-scheme: dark;
+  --color-white: #141d2e;
+  --color-canvas-cream: #141d2e;
+  --color-surface-ivory: #141d2e;
+  --color-pure-white: #141d2e;
+  --color-papel: #0c1322;
+  --color-faint-gray: #1a2437;
+  --color-hairline: #283449;
+  --color-linha: #283449;
+
+  --color-ink-charcoal: #e6eaf2;
+  --color-tinta: #e6eaf2;
+  --color-deep-ink: #d5dbe6;
+  --color-mid-graphite: #c3cbd8;
+  --color-slate-gray: #97a3b6;
+  --color-tinta-suave: #97a3b6;
+  --color-steel-gray: #6b778a;
+
+  --color-electric-cobalt: #3a7bea;
+  --color-azul: #3a7bea;
+  --color-acento: #3a7bea;
+  --color-deep-cobalt: #2f68cc;
+  --color-acento-escuro: #9cc0ff;
+  --color-azul-escuro: #9cc0ff;
+  --color-powder-blue: #1f3557;
+  --color-acento-claro: #1f3557;
+  --color-lavender-mist: #17233a;
+  --color-azul-claro: #17233a;
+
+  --color-forest: #4cc38a;
+  --color-pinho: #4cc38a;
+  --color-pinho-escuro: #7fdcae;
+  --color-forest-light: #12301f;
+  --color-pinho-claro: #12301f;
+  --color-warning: #e7b04a;
+  --color-ocre: #e7b04a;
+  --color-ocre-escuro: #f3c875;
+  --color-warning-light: #33270f;
+  --color-ocre-claro: #33270f;
+  --color-danger: #f07575;
+  --color-erro: #f07575;
+  --color-danger-light: #3a1a1c;
+  --color-erro-claro: #3a1a1c;
+
+  --shadow-subtle: rgba(0, 0, 0, 0.35) 0px 1px 2px 0px, rgba(255, 255, 255, 0.04) 0px 0px 0px 1px inset;
+  --shadow-lg: rgba(0, 0, 0, 0.5) 0px 20px 25px -5px, rgba(0, 0, 0, 0.3) 0px 10px 10px -5px;
+}
+
+/* Texto branco continua branco (sobre botões e faixas azuis) */
+html[data-tema='escuro'] .text-white { color: #ffffff; }
+html[data-tema='escuro'] [class*='text-white/'] { color: rgb(255 255 255 / 0.85); }
+html[data-tema='escuro'] .placeholder-white\/70::placeholder { color: rgb(255 255 255 / 0.7); }
+
+/* Barra lateral e topo: azul-marinho, com o branco de volta para os detalhes */
+html[data-tema='escuro'] .cromo {
+  --color-white: #ffffff;
+  --color-electric-cobalt: #10203d;
+  --color-powder-blue: #cfe0f8;
+}
+/* Painéis claros que abrem de dentro do topo (avisos) voltam ao escuro */
+html[data-tema='escuro'] .cromo .sem-cromo {
+  --color-white: #141d2e;
+  --color-electric-cobalt: #3a7bea;
+}
+
+/* Documento e relatório: sempre como papel branco */
+html[data-tema='escuro'] .sempre-claro {
+  color-scheme: light;
+  --color-white: #ffffff;
+  --color-canvas-cream: #ffffff;
+  --color-surface-ivory: #ffffff;
+  --color-pure-white: #ffffff;
+  --color-papel: #f8fafc;
+  --color-faint-gray: #f8fafc;
+  --color-hairline: #e2e8f0;
+  --color-linha: #e2e8f0;
+  --color-ink-charcoal: #0f172a;
+  --color-tinta: #0f172a;
+  --color-deep-ink: #1e293b;
+  --color-mid-graphite: #334155;
+  --color-slate-gray: #64748b;
+  --color-tinta-suave: #64748b;
+  --color-steel-gray: #94a3b8;
+  --color-electric-cobalt: #004aad;
+  --color-azul: #004aad;
+  --color-acento: #004aad;
+  --color-deep-cobalt: #003b8a;
+  --color-acento-escuro: #003b8a;
+  --color-azul-escuro: #003b8a;
+  --color-powder-blue: #cfe0f8;
+  --color-acento-claro: #cfe0f8;
+  --color-lavender-mist: #edf3fc;
+  --color-azul-claro: #edf3fc;
+  --color-forest: #046645;
+  --color-pinho: #046645;
+  --color-pinho-escuro: #034b33;
+  --color-forest-light: #e6f4ea;
+  --color-pinho-claro: #e6f4ea;
+  --color-warning: #b7791f;
+  --color-ocre: #b7791f;
+  --color-ocre-escuro: #975a16;
+  --color-warning-light: #fef3c7;
+  --color-ocre-claro: #fef3c7;
+  --color-danger: #c94a4a;
+  --color-erro: #c94a4a;
+  --color-danger-light: #fde8e8;
+  --color-erro-claro: #fde8e8;
+  background-color: #ffffff;
+  color: #0f172a;
+}
+@media print {
+  html[data-tema='escuro'] { color-scheme: light; --color-white: #ffffff; --color-papel: #ffffff; --color-ink-charcoal: #0f172a; --color-tinta: #0f172a; }
 }
 
 @media (prefers-reduced-motion: reduce) {

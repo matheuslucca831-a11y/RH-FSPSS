@@ -81,7 +81,7 @@ export default function Comprovante({ id }: { id: string | null }) {
         </div>
       </div>
 
-      <article className="mx-auto my-6 max-w-[210mm] bg-white px-6 py-8 text-[13px] leading-relaxed text-ink-charcoal shadow-sm sm:px-12 print:my-0 print:max-w-none print:px-0 print:py-0 print:shadow-none">
+      <article className="sempre-claro mx-auto my-6 max-w-[210mm] bg-white px-6 py-8 text-[13px] leading-relaxed text-ink-charcoal shadow-sm sm:px-12 print:my-0 print:max-w-none print:px-0 print:py-0 print:shadow-none">
         <header className="flex items-center justify-between gap-4 border-b-2 border-electric-cobalt pb-4">
           <div className="flex items-center gap-3">
             <img src="/logo.png" alt="" className="size-12 rounded-lg object-contain" />

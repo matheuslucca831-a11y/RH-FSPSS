@@ -11,7 +11,7 @@ export function FolhaRelatorio({ titulo, filtros, carregando, onCSV, children }:
   titulo: string; filtros: string; carregando: boolean; onCSV?: () => void; children: ReactNode;
 }) {
   return (
-    <article className="mt-4 rounded-2xl border border-linha bg-white p-4 text-black shadow-xs sm:p-6 print:mt-0 print:rounded-none print:border-0 print:p-0 print:shadow-none">
+    <article className="sempre-claro mt-4 rounded-2xl border border-linha bg-white p-4 text-black shadow-xs sm:p-6 print:mt-0 print:rounded-none print:border-0 print:p-0 print:shadow-none">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-black pb-3">
         <div className="min-w-0">
           <p className="text-[13px] font-bold uppercase tracking-wide">Fundação de Saúde Pública de São Sebastião</p>

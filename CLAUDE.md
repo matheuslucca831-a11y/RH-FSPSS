@@ -116,6 +116,13 @@ Sem rubrica desenhada, **só senha**. `confirmar_senha(senha)` devolve um token 
 consumido por `assinar`/envio. Cada assinatura guarda hash SHA-256 do documento, IP, aparelho e hash encadeado.
 Pedido e assinatura assinados não podem ser alterados (triggers). `verificar_documento(codigo)` é público (anon).
 
+## Tema escuro
+
+Botão da lua no topo (`BotaoTema`), salvo no aparelho (`localStorage` 'siger-tema'). Funciona trocando as
+variáveis de cor em `html[data-tema='escuro']` (globals.css): use sempre as cores do tema (`bg-white`,
+`text-ink-charcoal`, `bg-faint-gray`...), nunca hex fixo. Barra lateral e topo têm a classe `cromo`;
+documento e relatório (o que vai para o papel) têm `sempre-claro`.
+
 ## Banco: como mexer
 
 - **Sempre** uma migração nova `supabase/0NN_nome.sql` (próxima: **019**), idempotente (`create or replace`, `if not exists`,
