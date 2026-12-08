@@ -148,6 +148,7 @@ export default function ParaAssinar({ perfil }: { perfil: Perfil }) {
         <ListaSolicitacoes
           itens={dados && grupos[visao]}
           mostrarSolicitante
+          linhas
           compacto={visao === 'voce' || visao === 'substituir'}
           comUnidade={variasUnidades}
           destaque={(s) => grupos.fila.has(s.id) && visao === 'voce'}

@@ -27,7 +27,7 @@ export default function MinhasAnalises({ usuarioId, comUnidade }: { usuarioId: s
       <Cabecalho icone={History} titulo="Minhas assinaturas" descricao="Pedidos que você assinou ou negou, dos mais recentes para os mais antigos." />
       {erro && <div className="mt-4"><Aviso>{erro}</Aviso></div>}
       <div className="mt-6">
-        <ListaSolicitacoes itens={dados} mostrarSolicitante comUnidade={comUnidade} vazio="Você ainda não assinou nenhum pedido." />
+        <ListaSolicitacoes itens={dados} mostrarSolicitante linhas comUnidade={comUnidade} vazio="Você ainda não assinou nenhum pedido." />
       </div>
     </div>
   );
