@@ -42,6 +42,7 @@ export default function MinhasSolicitacoes({ usuarioId }: { usuarioId: string })
 
       <div className="mt-4">
         <ListaSolicitacoes
+          linhas
           itens={dados && (visao === 'andamento' ? abertas : finalizadas)}
           vazio={visao === 'andamento'
             ? <>Nenhum pedido em análise. <Link href="/nova" className="font-semibold text-electric-cobalt underline">Fazer uma solicitação</Link></>

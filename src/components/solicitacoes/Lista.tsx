@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { normalizar } from '@/lib/formato';
-import { CATEGORIAS, periodo, rotuloTipo, type Categoria, type Solicitacao } from '@/lib/solicitacoes';
+import { CATEGORIAS, detalhePedido, emAnalise, periodo, rotuloTipo, semData, type Categoria, type Solicitacao } from '@/lib/solicitacoes';
 import { CampoBusca, campoCls, Selo, Vazio } from '@/components/ui';
 import { Paginacao, usePaginacao } from '@/components/Paginacao';
 import CartaoSolicitacao from './CartaoSolicitacao';
@@ -28,8 +28,8 @@ type Props = {
   selecao?: { pode: (s: Solicitacao) => boolean; marcados: Set<string>; alternar: (id: string) => void };
 };
 
-/** Colunas das linhas (telas largas): quem | pedido | período | situação | protocolo */
-const GRADE = 'md:grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_minmax(0,1fr)_8.5rem_5.5rem]';
+/** Colunas das linhas (telas largas): quem | pedido | período | situação | protocolo (nos próprios pedidos: pedido | período | horários | situação | protocolo) */
+const GRADE = 'md:grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_minmax(0,1fr)_9.5rem_5.5rem]';
 const GRADE_SEM_SITUACAO = 'md:grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_minmax(0,1fr)_5.5rem]';
 
 /** Busca + filtro de tipo + cartões (ou linhas) paginados */
@@ -77,8 +77,10 @@ export default function ListaSolicitacoes({ itens, mostrarSolicitante, acoes, de
               <div className="hidden items-center gap-3 bg-faint-gray/70 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-gray md:flex">
                 {selecao && <span className="w-5 shrink-0" aria-hidden />}
                 <div className={`grid flex-1 gap-x-4 ${grade}`}>
-                  <span>{mostrarSolicitante ? 'Funcionário' : 'Pedido'}</span><span>{mostrarSolicitante ? 'Pedido' : 'Tipo'}</span>
-                  <span>Período</span>{!compacto && <span>Situação</span>}<span className="text-right">Protocolo</span>
+                  {mostrarSolicitante
+                    ? <><span>Funcionário</span><span>Pedido</span><span>Período</span></>
+                    : <><span>Pedido</span><span>Período</span><span>Horários / detalhe</span></>}
+                  {!compacto && <span>Situação</span>}<span className="text-right">Protocolo</span>
                 </div>
                 <span className="w-4 shrink-0" aria-hidden />
               </div>
@@ -102,25 +104,42 @@ export default function ListaSolicitacoes({ itens, mostrarSolicitante, acoes, de
                             <span className="block truncate text-sm font-semibold text-ink-charcoal">
                               {mostrarSolicitante ? s.solicitante_nome : CATEGORIAS[s.categoria].titulo}
                             </span>
-                            {mostrarSolicitante && (
-                              <span className="block truncate text-xs text-tinta-suave">
-                                {[s.solicitante_matricula && `Mat. ${s.solicitante_matricula}`, s.solicitante_cargo, s.unidade_nome].filter(Boolean).join(' | ')}
-                              </span>
-                            )}
+                            <span className={`block truncate text-xs text-tinta-suave ${mostrarSolicitante ? '' : 'hidden md:block'}`}>
+                              {mostrarSolicitante
+                                ? [s.solicitante_matricula && `Mat. ${s.solicitante_matricula}`, s.solicitante_cargo, s.unidade_nome].filter(Boolean).join(' | ')
+                                : rotuloTipo(s)}
+                            </span>
                           </span>
-                          {/* celular: pedido e data numa linha só */}
+                          {/* celular: o pedido numa linha só */}
                           <span className="mt-0.5 block truncate text-xs text-tinta-suave md:hidden">
-                            {mostrarSolicitante && `${CATEGORIAS[s.categoria].titulo}: `}<span className="font-medium text-ink-charcoal">{rotuloTipo(s)}</span> | {periodo(s)}
+                            {mostrarSolicitante && `${CATEGORIAS[s.categoria].titulo}: `}<span className="font-medium text-ink-charcoal">{rotuloTipo(s)}</span>
+                            {!semData(s.categoria) && <> | {periodo(s)}</>}
+                            {!mostrarSolicitante && detalhePedido(s) && <> | {detalhePedido(s)}</>}
                           </span>
-                          <span className="hidden min-w-0 md:block">
-                            {mostrarSolicitante && <span className="block truncate text-[11px] text-tinta-suave">{CATEGORIAS[s.categoria].titulo}</span>}
-                            <span className="block truncate text-sm">{rotuloTipo(s)}</span>
-                          </span>
-                          <span className="hidden text-sm md:block">{periodo(s)}</span>
-                          {!compacto && <span className="hidden md:block"><Selo texto={s.situacao} /></span>}
+                          {!compacto && (
+                            <span className="mt-1 flex min-w-0 items-center gap-2 md:hidden">
+                              <Selo texto={s.situacao} />
+                              {emAnalise(s) && s.etapa_nome && <span className="truncate text-[11px] text-tinta-suave">Falta: {s.etapa_nome}</span>}
+                            </span>
+                          )}
+                          {mostrarSolicitante && (
+                            <span className="hidden min-w-0 md:block">
+                              <span className="block truncate text-[11px] text-tinta-suave">{CATEGORIAS[s.categoria].titulo}</span>
+                              <span className="block truncate text-sm">{rotuloTipo(s)}</span>
+                            </span>
+                          )}
+                          <span className="hidden text-sm md:block">{semData(s.categoria) ? <span className="text-tinta-suave">-</span> : periodo(s)}</span>
+                          {!mostrarSolicitante && (
+                            <span className="hidden min-w-0 text-sm md:block"><span className="line-clamp-2">{detalhePedido(s) || <span className="text-tinta-suave">-</span>}</span></span>
+                          )}
+                          {!compacto && (
+                            <span className="hidden min-w-0 md:block">
+                              <Selo texto={s.situacao} />
+                              {emAnalise(s) && s.etapa_nome && <span className="mt-0.5 block truncate text-[11px] text-tinta-suave">Falta: {s.etapa_nome}</span>}
+                            </span>
+                          )}
                           <span className="hidden text-right font-mono text-xs text-tinta-suave md:block">{s.protocolo}</span>
                         </span>
-                        {!compacto && <span className="shrink-0 md:hidden"><Selo texto={s.situacao} /></span>}
                         <ChevronDown className={`size-4 shrink-0 text-tinta-suave transition-transform ${estaAberta ? 'rotate-180' : ''}`} aria-hidden />
                       </button>
                     </div>
