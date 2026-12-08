@@ -118,10 +118,18 @@ Pedido e assinatura assinados não podem ser alterados (triggers). `verificar_do
 
 ## Banco: como mexer
 
-- **Sempre** uma migração nova `supabase/0NN_nome.sql` (próxima: **017**), idempotente (`create or replace`, `if not exists`,
+- **Sempre** uma migração nova `supabase/0NN_nome.sql` (próxima: **019**), idempotente (`create or replace`, `if not exists`,
   `drop ... if exists`), com cabeçalho explicando o que faz e "Rodar depois do 0NN".
-- Funções novas: `security definer set search_path = public`; no fim, `revoke execute ... from public, anon` e
-  `grant execute ... to authenticated` só no que a tela chama. Função usada em política RLS precisa de grant para `authenticated`.
+- **Dois schemas de funções (migração 017):** `public` só tem o que o site ou as Edge Functions chamam
+  (assinar, cancelar_solicitacao, confirmar_senha, dar_baixa, desfazer_baixa, fila_assinaturas, minha_rota,
+  minha_seguranca, registrar_ausencia, remover_ausencia, verificar_documento, encerrar_sessoes). Todo o resto
+  (regras de RLS, gatilhos, apoio) fica em `interno`, que a API do Supabase não publica.
+- Funções novas: `security definer set search_path = public, interno`; criar em `interno` se a tela não chama.
+  No fim, `revoke execute ... from public, anon` e `grant execute ... to authenticated` só no necessário.
+  Função usada em política RLS precisa de grant para `authenticated` (mesmo estando em `interno`).
+- O catálogo OpenAPI da API está desligado (migração 018, `pgrst.openapi_mode = 'disabled'`).
+- Erros na tela passam por `mensagemErro()` (src/lib/formato.ts): erro técnico do banco vira mensagem genérica;
+  só as mensagens escritas por nós (`raise exception`, código P0001) aparecem. Não mostrar `error.message` cru.
 - Mudou o tipo de retorno de função → `drop function` antes de recriar.
 - Aplicar em produção pelo MCP do Supabase (`apply_migration`); ele pode pedir confirmação ao Matheus.
   Se a confirmação não vier, não insistir no mesmo turno: avisar e esperar.
