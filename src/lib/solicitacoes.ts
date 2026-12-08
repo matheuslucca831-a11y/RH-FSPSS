@@ -58,8 +58,9 @@ export const emAnalise = (s: { situacao: Situacao }) => s.situacao.startsWith('A
 export const anexoObrigatorio = (categoria: Categoria, tipo: string) =>
   categoria !== 'requisicao' && (tipo === 'Atestado' || tipo === 'Serviço eleitoral (TRE)');
 export const pedeHorarios = (categoria: Categoria, tipo: string) => categoria === 'ponto' && tipo !== 'Atestado';
-/** Tipos com uma data só */
-export const umDia = (categoria: Categoria) => categoria === 'saida' || semData(categoria);
+/** Tipos com uma data só (ocorrência de ponto é de um dia; atestado pode cobrir vários dias) */
+export const umDia = (categoria: Categoria, tipo = '') =>
+  categoria === 'saida' || semData(categoria) || (categoria === 'ponto' && tipo !== 'Atestado');
 /** Tipos sem data escolhida por quem pede: vale a data do envio */
 export const semData = (categoria: Categoria) => categoria === 'transferencia' || categoria === 'requisicao';
 

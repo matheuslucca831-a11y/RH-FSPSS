@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useMemo, useState } from 'react';
-import { Archive, ChevronDown, Download, SlidersHorizontal, Table2 } from 'lucide-react';
+import { ChevronDown, Download, SlidersHorizontal, Table2 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useConsulta } from '@/lib/cacheTela';
@@ -14,14 +14,14 @@ import {
 import { Aviso, Botao, Cabecalho, CampoBusca, Campo, Selo, TabelaWrap, inputCls, tdCls, thCls } from '@/components/ui';
 import { Paginacao, usePaginacao } from '@/components/Paginacao';
 import CartaoSolicitacao from '@/components/solicitacoes/CartaoSolicitacao';
-import { AcaoArquivar, AcaoExcluir, AcoesAssinatura } from '@/components/solicitacoes/Acoes';
+import { AcaoExcluir, AcoesAssinatura } from '@/components/solicitacoes/Acoes';
 import { buscarFila } from '@/lib/fila';
 import { usePerfil } from '@/lib/contextoPerfil';
 import Escolha from '@/components/Escolha';
 import Selecao from '@/components/Selecao';
 
-/** Direção e Coordenação: tabela de todas as solicitações (ou do arquivo) com filtros */
-export default function TodasSolicitacoes({ usuarioId, arquivo = false }: { usuarioId: string; arquivo?: boolean }) {
+/** Direção e Coordenação: tabela de todas as solicitações com filtros */
+export default function TodasSolicitacoes({ usuarioId }: { usuarioId: string }) {
   const supabase = useMemo(() => createClient(), []);
   const [ok, setOk] = useState<string | null>(null);
   const [aberta, setAberta] = useState<string | null>(null);
@@ -36,9 +36,8 @@ export default function TodasSolicitacoes({ usuarioId, arquivo = false }: { usua
   const { perfil } = usePerfil();
   const [verFiltros, setVerFiltros] = useState(false);
   const direcao = perfil.papel === 'direcao';
-  const { dados, erro, atualizando, recarregar } = useConsulta(arquivo ? 'arquivo' : 'todas', () =>
-    buscarSolicitacoes(supabase, (q) => q.eq('arquivado', arquivo)));
-  const { dados: fila, recarregar: recarregarFila } = useConsulta(`fila:${usuarioId}`, () => (arquivo ? Promise.resolve([]) : buscarFila(supabase)));
+  const { dados, erro, atualizando, recarregar } = useConsulta('todas', () => buscarSolicitacoes(supabase, (q) => q));
+  const { dados: fila, recarregar: recarregarFila } = useConsulta(`fila:${usuarioId}`, () => buscarFila(supabase));
   const filaPor = useMemo(() => new Map((fila ?? []).map((i) => [i.id, i])), [fila]);
 
   const unidades = useMemo(
@@ -68,7 +67,7 @@ export default function TodasSolicitacoes({ usuarioId, arquivo = false }: { usua
   }
 
   function exportar() {
-    baixarCSV(`${arquivo ? 'arquivo' : 'solicitacoes'}-rh.csv`,
+    baixarCSV('solicitacoes-rh.csv',
       ['Protocolo', 'Funcionário', 'Matrícula', 'Cargo', 'Unidade', 'Pedido', 'Tipo', 'Início', 'Fim', 'Situação',
         'Assinaturas', 'Enviado em'],
       visiveis.map((s) => [s.protocolo, s.solicitante_nome, s.solicitante_matricula, s.solicitante_cargo, s.unidade_nome,
@@ -80,10 +79,9 @@ export default function TodasSolicitacoes({ usuarioId, arquivo = false }: { usua
   return (
     <div className="w-full">
       <Cabecalho
-        icone={arquivo ? Archive : Table2}
-        titulo={arquivo ? 'Arquivo' : 'Todas as solicitações'}
-        descricao={arquivo ? 'Solicitações finalizadas que foram arquivadas. Dá para restaurar ou excluir de vez.'
-          : 'Pedidos de todas as unidades. Clique em uma linha para ver os detalhes, o comprovante e o histórico.'}>
+        icone={Table2}
+        titulo="Todas as solicitações"
+        descricao={'Pedidos de todas as unidades. Clique em uma linha para ver os detalhes, o comprovante e o histórico.'}>
         <Botao variante="secundario" onClick={exportar} disabled={!visiveis.length}>
           <Download className="size-4" aria-hidden /> Baixar planilha (CSV)
         </Botao>
@@ -104,7 +102,7 @@ export default function TodasSolicitacoes({ usuarioId, arquivo = false }: { usua
         <div className={`${verFiltros ? 'contents' : 'hidden'} sm:contents`}>
         <Campo rotulo="Situação">
           <Selecao valor={situacao} onChange={(v) => setSituacao(v as Situacao | '')} vazio="Todas" rotulo="Situação"
-            opcoes={SITUACOES.filter((x) => !arquivo || !x.startsWith('Aguardando')).map((x) => ({ valor: x, rotulo: x }))} />
+            opcoes={SITUACOES.map((x) => ({ valor: x, rotulo: x }))} />
         </Campo>
         <Campo rotulo="Pedido">
           <Selecao valor={cat} onChange={(v) => setCat(v as Categoria | '')} vazio="Todos" rotulo="Pedido"
@@ -139,7 +137,6 @@ export default function TodasSolicitacoes({ usuarioId, arquivo = false }: { usua
           <CartaoSolicitacao key={s.id} s={s} mostrarSolicitante acoes={
             <>
               {filaPor.get(s.id) && <AcoesAssinatura s={s} item={filaPor.get(s.id)!} onFeito={feito} />}
-              {direcao && <AcaoArquivar s={s} onFeito={feito} />}
               {direcao && <AcaoExcluir s={s} onFeito={feito} />}
             </>
           } />
@@ -159,7 +156,7 @@ export default function TodasSolicitacoes({ usuarioId, arquivo = false }: { usua
               {!dados && <tr><td colSpan={8} className={`${tdCls} text-tinta-suave`}>Carregando…</td></tr>}
               {dados && visiveis.length === 0 && (
                 <tr><td colSpan={8} className={`${tdCls} py-6 text-center text-tinta-suave`}>
-                  {dados.length === 0 ? (arquivo ? 'O arquivo está vazio.' : 'Nenhuma solicitação ainda.') : 'Nada encontrado com esses filtros.'}
+                  {dados.length === 0 ? 'Nenhuma solicitação ainda.' : 'Nada encontrado com esses filtros.'}
                 </td></tr>
               )}
               {pag.visiveis.map((s) => (
@@ -206,7 +203,6 @@ function Linha({ s, aberta, item, direcao, onAbrir, onFeito }: {
             <CartaoSolicitacao s={s} mostrarSolicitante acoes={
               <>
                 {item && <AcoesAssinatura s={s} item={item} onFeito={onFeito} />}
-                {direcao && <AcaoArquivar s={s} onFeito={onFeito} />}
                 {direcao && <AcaoExcluir s={s} onFeito={onFeito} />}
               </>
             } />

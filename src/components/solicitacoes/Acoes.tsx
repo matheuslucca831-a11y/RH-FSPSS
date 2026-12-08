@@ -250,27 +250,6 @@ export function AcaoCancelar({ s, onFeito }: { s: Solicitacao; onFeito: (msg: st
   );
 }
 
-/** Arquivar / restaurar (Direção) */
-export function AcaoArquivar({ s, onFeito }: { s: Solicitacao; onFeito: (msg: string) => void }) {
-  const [ocupado, setOcupado] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
-  if (!s.arquivado && !['Aprovado', 'Negado', 'Cancelado'].includes(s.situacao)) return null;
-
-  async function alternar() {
-    setOcupado(true);
-    const { error } = await createClient().rpc('arquivar_solicitacao', { p_id: s.id, p_arquivar: !s.arquivado });
-    setOcupado(false);
-    if (error) return setErro(mensagemErro(error));
-    onFeito(s.arquivado ? `Solicitação ${s.protocolo} restaurada.` : `Solicitação ${s.protocolo} arquivada.`);
-  }
-  return (
-    <>
-      {erro && <span role="alert" className="text-sm text-erro">{erro}</span>}
-      <Botao variante="secundario" carregando={ocupado} onClick={alternar}>{s.arquivado ? 'Restaurar' : 'Arquivar'}</Botao>
-    </>
-  );
-}
-
 /** Excluir de vez (Direção) — apaga também o comprovante */
 export function AcaoExcluir({ s, onFeito }: { s: Solicitacao; onFeito: (msg: string) => void }) {
   const [confirmando, setConfirmando] = useState(false);

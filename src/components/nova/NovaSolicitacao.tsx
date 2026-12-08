@@ -122,7 +122,7 @@ export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: 
   const podeGozoImediato = f.categoria === 'folga' && !!caminho?.some((e) => e.gozo_imediato && e.regra === 'todos' && e.vagas.length === 2);
   const substitutos = (caminho ?? []).filter((e) => e.substituto);
   const referencia = aprovadas?.find((a) => a.id === f.referencia_id);
-  const umaData = umDia(f.categoria);
+  const umaData = umDia(f.categoria, f.tipo);
   const escolheuOutros = f.categoria !== 'requisicao' && (f.tipo === 'Outros' || f.subtipo === 'Outros');
   const justificativaObrigatoria = escolheuOutros || ['saida', 'estagio', 'transferencia'].includes(f.categoria);
   const comData = !semData(f.categoria);

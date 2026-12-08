@@ -1,5 +1,5 @@
 import {
-  Archive, BarChart3, ClipboardCheck, CalendarOff, CheckSquare, History, Home, ListChecks, PlusCircle, Settings, Table2, UserCog, type LucideIcon,
+  BarChart3, ClipboardCheck, CalendarOff, CheckSquare, History, Home, ListChecks, PlusCircle, Settings, Table2, UserCog, type LucideIcon,
 } from 'lucide-react';
 import { type Papel } from './types';
 
@@ -32,7 +32,6 @@ export const ROTAS: Rota[] = [
 
   { path: '/todas',         titulo: 'Todas as solicitações',  curto: 'Todas', descricao: 'Acompanhe e filtre os pedidos de todas as unidades.', icone: Table2, papeis: GESTAO, grupo: 'Gestão' },
   { path: '/baixa',         titulo: 'Baixa do RH',            curto: 'Baixa', descricao: 'Pedidos aprovados para dar baixa no sistema do RH.', icone: ClipboardCheck, papeis: ['rh', 'direcao'] },
-  { path: '/arquivo',       titulo: 'Arquivo',                descricao: 'Solicitações finalizadas que foram arquivadas.', icone: Archive, papeis: ['direcao'] },
   { path: '/relatorios',    titulo: 'Relatórios',             descricao: 'Resumo do mês por tipo e por unidade.', icone: BarChart3, papeis: GESTAO },
   { path: '/administracao', titulo: 'Administração',          descricao: 'Usuários, fluxos de assinatura, unidades, segurança e auditoria.', icone: Settings, papeis: ['direcao'] },
 

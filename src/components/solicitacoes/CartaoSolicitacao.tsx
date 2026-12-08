@@ -15,7 +15,7 @@ type Props = {
   s: Solicitacao;
   /** Mostra nome/matrícula de quem pediu (telas de análise) */
   mostrarSolicitante?: boolean;
-  /** Botões de ação (aprovar, cancelar, arquivar...) */
+  /** Botões de ação (aprovar, cancelar, excluir...) */
   acoes?: ReactNode;
   /** Destaque de borda (ex.: aguardando você) */
   destaque?: boolean;
@@ -67,7 +67,6 @@ export default function CartaoSolicitacao({ s, mostrarSolicitante = false, acoes
         </div>
         </div>
         <div className="flex items-center gap-2">
-          {s.arquivado && <Selo texto="Arquivada" />}
           {!compacto && <Selo texto={s.situacao} />}
           {s.situacao === 'Aprovado' && s.baixa_em && <Selo texto="Baixa no RH" tom="info" />}
           <span className={`font-mono text-xs text-tinta-suave ${compacto ? 'hidden sm:inline' : ''}`}>{s.protocolo}</span>
