@@ -6,7 +6,7 @@ import { useConsulta } from '@/lib/cacheTela';
 import { buscarSolicitacoes } from '@/lib/consultas';
 import { baixarCSV } from '@/lib/csv';
 import { dataBR } from '@/lib/formato';
-import { CATEGORIAS, dataCurta, horarios, periodo as periodoDe, rotuloTipo, type Categoria, type Solicitacao } from '@/lib/solicitacoes';
+import { CATEGORIAS, dataCurta, detalhePedido, periodo as periodoDe, semData, rotuloTipo, type Categoria, type Solicitacao } from '@/lib/solicitacoes';
 import { Aviso } from '@/components/ui';
 import Escolha from '@/components/Escolha';
 import Selecao from '@/components/Selecao';
@@ -20,13 +20,11 @@ const SITUACOES_REL: [string, string, (s: Solicitacao) => boolean][] = [
   ['cancelado', 'Cancelados', (s) => s.situacao === 'Cancelado'],
 ];
 
-/** Data, período ou detalhe do pedido */
+/** Data, período e detalhe do pedido */
 function detalhe(s: Solicitacao) {
-  if (s.categoria === 'transferencia') return s.unidade_destino_nome ? `Para: ${s.unidade_destino_nome}` : '';
-  if (s.categoria === 'requisicao') return s.justificativa ?? '';
-  if (s.categoria === 'cancelamento') return s.referencia_protocolo ? `Cancela ${s.referencia_protocolo}` : '';
-  const hs = horarios(s);
-  return `${periodoDe(s)}${hs.length ? ` (${hs.map((h) => `${h.rotulo} ${h.hora}`).join(', ')})` : ''}`;
+  const d = detalhePedido(s);
+  if (semData(s.categoria)) return d;
+  return d ? `${periodoDe(s)} (${d})` : periodoDe(s);
 }
 
 /** Todos os pedidos enviados no período, por tipo de pedido */

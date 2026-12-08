@@ -1,19 +1,24 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { CheckCheck, ClipboardCheck, Download, Undo2, X } from 'lucide-react';
+import { CheckCheck, ChevronDown, ClipboardCheck, Download, Undo2, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useConsulta } from '@/lib/cacheTela';
 import { buscarSolicitacoes } from '@/lib/consultas';
-import { dataHoraBR, mensagemErro, normalizar } from '@/lib/formato';
+import { dataBR, dataHoraBR, mensagemErro, normalizar } from '@/lib/formato';
 import { baixarCSV } from '@/lib/csv';
-import { CATEGORIAS, dataCurta, periodo, rotuloEtapa, rotuloTipo, type Categoria, type Solicitacao } from '@/lib/solicitacoes';
+import { CATEGORIAS, dataCurta, detalhePedido, periodo, qtdDias, rotuloEtapa, rotuloTipo, semData, type Categoria, type Solicitacao } from '@/lib/solicitacoes';
+import CartaoSolicitacao from '@/components/solicitacoes/CartaoSolicitacao';
 import { Aviso, Botao, Cabecalho, Campo, CampoBusca, Segmentos, Vazio, inputCls } from '@/components/ui';
 import { Paginacao, usePaginacao } from '@/components/Paginacao';
 import Escolha from '@/components/Escolha';
 import Selecao from '@/components/Selecao';
 
 type Visao = 'pendentes' | 'baixados';
+
+/** Colunas (telas largas): quem | pedido | período | horários/detalhe | aprovado ou baixa | protocolo */
+const GRADE = 'lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,0.9fr)_5.5rem]';
+const ultimoAssinante = (s: Solicitacao) => [...(s.assinaturas ?? [])].sort((a, b) => a.criado_em.localeCompare(b.criado_em)).at(-1)?.nome ?? '';
 
 /** Etapa final: o RH dá baixa no sistema dele dos pedidos já aprovados (em lote) */
 export default function BaixaRH() {
@@ -28,6 +33,7 @@ export default function BaixaRH() {
   const [ok, setOk] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
+  const [aberta, setAberta] = useState<string | null>(null);
 
   const { dados, erro: erroCarga, recarregar } = useConsulta('baixa-rh', () =>
     buscarSolicitacoes(supabase, (q) => q.eq('situacao', 'Aprovado'), true));
@@ -85,10 +91,11 @@ export default function BaixaRH() {
 
   function planilha() {
     baixarCSV(`siger-rh-${visao === 'pendentes' ? 'pendentes-de-baixa' : 'baixados'}.csv`,
-      ['Protocolo', 'Nome', 'Matrícula', 'Cargo', 'Unidade', 'Pedido', 'Tipo', 'Período', 'Aprovado em', 'Assinaturas', 'Baixa em', 'Baixa por'],
+      ['Protocolo', 'Nome', 'Matrícula', 'Cargo', 'Unidade', 'Pedido', 'Tipo', 'Início', 'Fim', 'Dias', 'Horários / detalhe', 'Justificativa', 'Aprovado em', 'Assinaturas', 'Baixa em', 'Baixa por'],
       visiveis.map((s) => [
         s.protocolo, s.solicitante_nome, s.solicitante_matricula, s.solicitante_cargo, s.unidade_nome, CATEGORIAS[s.categoria].titulo, rotuloTipo(s),
-        periodo(s), dataCurta(aprovadoEm(s)),
+        semData(s.categoria) ? '' : dataBR(s.data_inicio), semData(s.categoria) ? '' : dataBR(s.data_fim),
+        semData(s.categoria) ? '' : qtdDias(s.data_inicio, s.data_fim), detalhePedido(s), s.categoria === 'requisicao' ? '' : s.justificativa, dataCurta(aprovadoEm(s)),
         (s.assinaturas ?? []).map((a) => `${rotuloEtapa(a.etapa)}: ${a.nome}`).join(' | '),
         s.baixa_em ? dataHoraBR(s.baixa_em) : '', s.baixa_nome,
       ]));
@@ -138,40 +145,80 @@ export default function BaixaRH() {
         </div>
       )}
 
-      <div className="mt-4 space-y-2">
+      <div className="mt-4">
         {!dados ? <p className="text-sm text-tinta-suave">Carregando…</p>
           : visiveis.length === 0 ? <Vazio>{visao === 'pendentes' ? 'Nenhum pedido aprovado esperando baixa.' : 'Nenhum pedido com baixa ainda.'}</Vazio>
-          : pag.visiveis.map((s) => (
-            <div key={s.id} className={`dock-card flex items-start gap-3 p-3.5 sm:p-4 ${marcados.has(s.id) ? '!border-electric-cobalt ring-2 ring-electric-cobalt/15' : ''}`}>
-              {visao === 'pendentes' && (
-                <label className="-m-2 flex shrink-0 cursor-pointer p-2">
-                  <input type="checkbox" checked={marcados.has(s.id)} onChange={() => alternar(s.id)} aria-label={`Marcar ${s.protocolo}`}
-                    className="size-5 accent-electric-cobalt" />
-                </label>
-              )}
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  <span className="text-sm font-bold text-ink-charcoal">{s.solicitante_nome}</span>
-                  <span className="font-mono text-xs text-slate-gray">{s.solicitante_matricula}</span>
-                  <span className="font-mono text-xs text-slate-gray">| {s.protocolo}</span>
+          : (
+            <div className="dock-card divide-y divide-linha overflow-hidden !p-0">
+              <div className="hidden items-center gap-3 bg-faint-gray/70 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-gray lg:flex">
+                {visao === 'pendentes' && <span className="w-5 shrink-0" aria-hidden />}
+                <div className={`grid flex-1 gap-x-4 ${GRADE}`}>
+                  <span>Funcionário</span><span>Pedido</span><span>Período</span><span>Horários / detalhe</span>
+                  <span>{visao === 'pendentes' ? 'Aprovado' : 'Baixa'}</span><span className="text-right">Protocolo</span>
                 </div>
-                <p className="mt-0.5 text-sm text-mid-graphite">
-                  <strong className="font-semibold">{CATEGORIAS[s.categoria].titulo}</strong>: {rotuloTipo(s)} | {periodo(s)}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-gray">
-                  {[s.unidade_nome, s.solicitante_cargo, `Aprovado em ${dataCurta(aprovadoEm(s))}`].filter(Boolean).join(' | ')}
-                  {s.baixa_em && ` | Baixa em ${dataHoraBR(s.baixa_em)} por ${s.baixa_nome ?? ''}`}
-                </p>
+                <span className="w-4 shrink-0" aria-hidden />
               </div>
-              {visao === 'baixados' && (
-                <button type="button" onClick={() => desfazer(s)} disabled={ocupado === s.id}
-                  className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold text-slate-gray hover:bg-faint-gray hover:text-ink-charcoal">
-                  <Undo2 className="size-3.5" aria-hidden /> Desfazer
-                </button>
-              )}
+              {pag.visiveis.map((s) => {
+                const marcado = marcados.has(s.id);
+                const estaAberta = aberta === s.id;
+                const det = detalhePedido(s);
+                return (
+                  <div key={s.id} className={marcado ? 'bg-lavender-mist/60' : estaAberta ? 'bg-faint-gray/60' : ''}>
+                    <div className="flex items-center gap-3 px-3 sm:px-4">
+                      {visao === 'pendentes' && (
+                        <label className="-m-2 flex shrink-0 cursor-pointer p-2" title="Marcar para dar baixa">
+                          <input type="checkbox" checked={marcado} onChange={() => alternar(s.id)} aria-label={`Marcar ${s.protocolo}`}
+                            className="size-5 accent-electric-cobalt" />
+                        </label>
+                      )}
+                      <button type="button" onClick={() => setAberta(estaAberta ? null : s.id)} aria-expanded={estaAberta}
+                        className="flex min-h-[56px] min-w-0 flex-1 items-center gap-3 py-2.5 text-left">
+                        <span className={`min-w-0 flex-1 lg:grid lg:items-center lg:gap-x-4 ${GRADE}`}>
+                          <span className="block min-w-0">
+                            <span className="block truncate text-sm font-semibold text-ink-charcoal">{s.solicitante_nome}</span>
+                            <span className="block truncate text-xs text-tinta-suave">
+                              {[`Mat. ${s.solicitante_matricula ?? '-'}`, s.solicitante_cargo, s.unidade_nome ?? 'Sede'].filter(Boolean).join(' | ')}
+                            </span>
+                          </span>
+                          {/* celular e tela média: o resto em duas linhas */}
+                          <span className="mt-0.5 block text-xs text-tinta-suave lg:hidden">
+                            {CATEGORIAS[s.categoria].titulo}: <span className="font-medium text-ink-charcoal">{rotuloTipo(s)}</span>
+                            {!semData(s.categoria) && <> | {periodo(s)}</>}
+                            {det && <span className="block truncate font-medium text-ink-charcoal">{det}</span>}
+                            <span className="block">
+                              {visao === 'pendentes' ? `Aprovado em ${dataCurta(aprovadoEm(s))}` : `Baixa em ${dataCurta(s.baixa_em)} por ${s.baixa_nome ?? ''}`} | {s.protocolo}
+                            </span>
+                          </span>
+                          <span className="hidden min-w-0 lg:block">
+                            <span className="block truncate text-[11px] text-tinta-suave">{CATEGORIAS[s.categoria].titulo}</span>
+                            <span className="block truncate text-sm">{rotuloTipo(s)}</span>
+                          </span>
+                          <span className="hidden text-sm lg:block">{semData(s.categoria) ? <span className="text-tinta-suave">-</span> : periodo(s)}</span>
+                          <span className="hidden min-w-0 text-sm lg:block"><span className="line-clamp-2">{det || <span className="text-tinta-suave">-</span>}</span></span>
+                          <span className="hidden text-sm lg:block">
+                            {visao === 'pendentes' ? dataCurta(aprovadoEm(s)) : dataCurta(s.baixa_em)}
+                            <span className="block truncate text-[11px] text-tinta-suave">{visao === 'pendentes' ? ultimoAssinante(s) : s.baixa_nome}</span>
+                          </span>
+                          <span className="hidden text-right font-mono text-xs text-tinta-suave lg:block">{s.protocolo}</span>
+                        </span>
+                        <ChevronDown className={`size-4 shrink-0 text-tinta-suave transition-transform ${estaAberta ? 'rotate-180' : ''}`} aria-hidden />
+                      </button>
+                    </div>
+                    {estaAberta && (
+                      <div className="border-t border-linha bg-papel/60 p-2 sm:p-3">
+                        <CartaoSolicitacao s={s} mostrarSolicitante acoes={visao === 'baixados' ? (
+                          <Botao variante="discreto" onClick={() => desfazer(s)} disabled={ocupado === s.id}>
+                            <Undo2 className="size-4" aria-hidden /> Desfazer baixa
+                          </Botao>
+                        ) : undefined} />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-          ))}
-        {visiveis.length > 0 && <Paginacao p={pag} rotulo="pedidos" />}
+          )}
+        {visiveis.length > 0 && <div className="mt-3"><Paginacao p={pag} rotulo="pedidos" /></div>}
       </div>
 
       {marcados.size > 0 && (

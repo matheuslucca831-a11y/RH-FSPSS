@@ -179,6 +179,16 @@ export function horarios(s: Pick<Solicitacao, 'categoria' | 'entrada' | 'saida_a
     .map(([r, v]) => ({ rotulo: r, hora: h(v)! }));
 }
 
+/** O que o RH precisa lançar além do tipo: horários, destino, protocolo cancelado ou assunto */
+export function detalhePedido(s: Solicitacao) {
+  const hs = horarios(s);
+  if (hs.length) return hs.map((x) => `${x.rotulo} ${x.hora}`).join(', ');
+  if (s.categoria === 'transferencia') return s.unidade_destino_nome ? `Para: ${s.unidade_destino_nome}` : '';
+  if (s.categoria === 'cancelamento') return s.referencia_protocolo ? `Cancela o protocolo ${s.referencia_protocolo}` : '';
+  if (s.categoria === 'requisicao') return s.justificativa ?? '';
+  return '';
+}
+
 /** Texto de quem assina uma etapa: 'Enfermeiro e Gerente', 'Enfermeiro ou Gerente (basta um)' */
 export function quemAssina(e: Etapa, nomes?: Record<string, string>) {
   const r = e.vagas.map((v) => rotuloVaga(v, nomes));
