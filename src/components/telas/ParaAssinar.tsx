@@ -99,7 +99,8 @@ export default function ParaAssinar({ perfil }: { perfil: Perfil }) {
   const VISOES = [
     ['voce', 'Aguardando você'] as const,
     ...(temSubstituicao ? [['substituir', perfil.papel === 'direcao' ? 'Parados nas unidades' : 'No lugar de ausente'] as const] : []),
-    ['andamento', 'Em andamento'] as const,
+    // Direção pode assinar no lugar de qualquer chefia: o que está parado já aparece em "Parados nas unidades"
+    ...(perfil.papel !== 'direcao' ? [['andamento', 'Em andamento'] as const] : []),
     ...(!gestao ? [['finalizadas', 'Finalizadas'] as const] : []),
   ];
   const explicacao = visao === 'substituir'
