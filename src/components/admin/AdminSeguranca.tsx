@@ -7,7 +7,7 @@ import { dataHoraBR, mensagemErro } from '@/lib/formato';
 import { Aviso, Botao, Campo, inputCls } from '@/components/ui';
 
 type Config = {
-  exigir_mfa_direcao: boolean; exigir_mfa_chefia: boolean; minutos_inatividade: number; limite_pedidos_dia: number; atualizado_em: string;
+  exigir_mfa_direcao: boolean; exigir_mfa_chefia: boolean; minutos_inatividade: number; limite_pedidos_dia: number; limite_esquecimento_mes: number; atualizado_em: string;
 };
 
 export default function AdminSeguranca() {
@@ -19,7 +19,7 @@ export default function AdminSeguranca() {
   const [ocupado, setOcupado] = useState(false);
 
   useEffect(() => {
-    supabase.from('seguranca_config').select('exigir_mfa_direcao, exigir_mfa_chefia, minutos_inatividade, limite_pedidos_dia, atualizado_em')
+    supabase.from('seguranca_config').select('exigir_mfa_direcao, exigir_mfa_chefia, minutos_inatividade, limite_pedidos_dia, limite_esquecimento_mes, atualizado_em')
       .maybeSingle().then(({ data, error }) => {
         if (error) setErro(mensagemErro(error));
         setC(data as Config);
@@ -35,7 +35,8 @@ export default function AdminSeguranca() {
     const { data, error } = await supabase.from('seguranca_config').update({
       exigir_mfa_direcao: c.exigir_mfa_direcao, exigir_mfa_chefia: c.exigir_mfa_chefia,
       minutos_inatividade: c.minutos_inatividade, limite_pedidos_dia: c.limite_pedidos_dia,
-    }).eq('id', true).select('exigir_mfa_direcao, exigir_mfa_chefia, minutos_inatividade, limite_pedidos_dia, atualizado_em').maybeSingle();
+      limite_esquecimento_mes: c.limite_esquecimento_mes,
+    }).eq('id', true).select('exigir_mfa_direcao, exigir_mfa_chefia, minutos_inatividade, limite_pedidos_dia, limite_esquecimento_mes, atualizado_em').maybeSingle();
     setOcupado(false);
     if (error) return setErro(mensagemErro(error));
     setC(data as Config);
@@ -74,6 +75,10 @@ export default function AdminSeguranca() {
           <Campo rotulo="Máximo de pedidos por pessoa em 24 horas" dica="Freio contra envio em massa. Entre 1 e 200.">
             <input type="number" min={1} max={200} value={c.limite_pedidos_dia}
               onChange={(e) => setC({ ...c, limite_pedidos_dia: Math.min(200, Math.max(1, Number(e.target.value) || 1)) })} className={inputCls} />
+          </Campo>
+          <Campo rotulo="Esquecimentos de ponto por mês" dica="Limite do regulamento por pessoa, contado pelo mês da data do esquecimento. Pedidos negados ou cancelados não contam. Entre 1 e 31.">
+            <input type="number" min={1} max={31} value={c.limite_esquecimento_mes}
+              onChange={(e) => setC({ ...c, limite_esquecimento_mes: Math.min(31, Math.max(1, Number(e.target.value) || 1)) })} className={inputCls} />
           </Campo>
         </section>
       </div>

@@ -431,7 +431,12 @@ export default function AdminUsuarios({ meuId }: { meuId: string }) {
                               vazio="Sem fluxo (só a Direção)" opcoes={opcoesFluxo} />
                           </Campo>
                           {ed.papel !== 'direcao' && ed.papel !== 'coordenacao' && (
-                            <Campo rotulo={SEM_UNIDADE.includes(ed.papel) ? 'Lotação' : 'Unidade'}>
+                            <Campo rotulo={SEM_UNIDADE.includes(ed.papel) ? 'Lotação' : 'Unidade'}
+                              dica={(ed.unidade_id ?? null) !== (u.unidade_id ?? null)
+                                ? ['enfermeiro', 'gerente', 'supervisor'].includes(ed.papel)
+                                  ? 'Mudou a unidade: os pedidos da unidade antiga passam para quem ficar no lugar; os da nova já aparecem para esta pessoa. Pedidos que ela mesma já enviou continuam com a chefia antiga.'
+                                  : 'Mudou a unidade: os pedidos novos vão para a chefia da unidade nova. Os que já foram enviados continuam com a chefia antiga.'
+                                : undefined}>
                               <Escolha valor={ed.unidade_id ?? ''} onChange={(v) => setEditando({ ...ed, unidade_id: v || null })} rotulo="Unidade" foraDaLista="Se a unidade não existe, cadastre em Administração › Unidades."
                                 placeholder="Digite o nome da unidade" vazio={SEM_UNIDADE.includes(ed.papel) ? 'Sede' : undefined}
                                 opcoes={unidadesAtivas.map((x) => ({ valor: x.id, rotulo: x.nome }))} />

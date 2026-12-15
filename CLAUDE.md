@@ -125,7 +125,7 @@ documento e relatório (o que vai para o papel) têm `sempre-claro`.
 
 ## Banco: como mexer
 
-- **Sempre** uma migração nova `supabase/0NN_nome.sql` (próxima: **019**), idempotente (`create or replace`, `if not exists`,
+- **Sempre** uma migração nova `supabase/0NN_nome.sql` (próxima: **020**), idempotente (`create or replace`, `if not exists`,
   `drop ... if exists`), com cabeçalho explicando o que faz e "Rodar depois do 0NN".
 - **Dois schemas de funções (migração 017):** `public` só tem o que o site ou as Edge Functions chamam
   (assinar, cancelar_solicitacao, confirmar_senha, dar_baixa, desfazer_baixa, fila_assinaturas, minha_rota,

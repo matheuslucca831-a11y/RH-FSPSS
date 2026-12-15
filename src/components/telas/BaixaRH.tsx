@@ -38,6 +38,7 @@ export default function BaixaRH() {
   const { dados, erro: erroCarga, recarregar } = useConsulta('baixa-rh', () =>
     buscarSolicitacoes(supabase, (q) => q.eq('situacao', 'Aprovado'), true));
 
+  const transfMarcadas = (dados ?? []).filter((x) => marcados.has(x.id) && x.categoria === 'transferencia').length;
   const unidades = useMemo(() => [...new Set((dados ?? []).map((s) => s.unidade_nome ?? 'Sem unidade'))].sort((a, b) => a.localeCompare(b, 'pt-BR')), [dados]);
   const aprovadoEm = (s: Solicitacao) => [...(s.assinaturas ?? [])].sort((a, b) => a.criado_em.localeCompare(b.criado_em)).at(-1)?.criado_em ?? s.atualizado_em;
 
@@ -226,6 +227,11 @@ export default function BaixaRH() {
           <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-2xl border border-electric-cobalt/30 bg-white p-3 shadow-xl sm:p-4">
             <p className="flex-1 text-sm font-bold text-ink-charcoal">
               {marcados.size} {marcados.size === 1 ? 'pedido marcado' : 'pedidos marcados'}
+              {transfMarcadas > 0 && (
+                <span className="block text-xs font-medium text-slate-gray">
+                  {transfMarcadas === 1 ? '1 transferência: a lotação da pessoa muda' : `${transfMarcadas} transferências: a lotação das pessoas muda`} sozinha ao dar baixa.
+                </span>
+              )}
             </p>
             <button type="button" onClick={() => setMarcados(new Set())} aria-label="Desmarcar todos"
               className="inline-flex size-9 items-center justify-center rounded-full text-slate-gray hover:bg-faint-gray">

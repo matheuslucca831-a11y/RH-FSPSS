@@ -59,6 +59,10 @@ async function conteudoConfere(a: File) {
   return (a.type === 'application/pdf' && pdf) || (a.type === 'image/png' && png) || (a.type === 'image/jpeg' && jpg);
 }
 
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+/** '2026-12' → 'dezembro/2026' */
+const nomeMes = (am: string) => `${MESES[Number(am.slice(5, 7)) - 1] ?? ''}/${am.slice(0, 4)}`;
+
 export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: { perfil: Perfil; categoriaInicial?: Categoria }) {
   const usuarioId = perfil.id;
   const supabase = useMemo(() => createClient(), []);
@@ -72,6 +76,8 @@ export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: 
   const [aprovadas, setAprovadas] = useState<Aprovada[] | null>(null);
   const [destinos, setDestinos] = useState<{ id: string; nome: string }[]>([]);
   const [rotas, setRotas] = useState<Partial<Record<Categoria, Etapa[]>>>({});
+  // Esquecimento de ponto: quantos a pessoa já usou no mês da data escolhida (limite do regulamento)
+  const [esquec, setEsquec] = useState<{ mes: string; usados: number; limite: number } | null>(null);
 
   // Caminho das assinaturas deste tipo de pedido (o fluxo configurado para você)
   useEffect(() => {
@@ -97,6 +103,27 @@ export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: 
     }
     return () => { vivo = false; };
   }, [f.categoria, supabase, usuarioId, aprovadas, destinos.length, perfil.unidade_id]);
+
+  const ehEsquecimento = f.categoria === 'ponto' && f.tipo === 'Esquecimento';
+  const mesEsquec = (f.data_inicio || '').slice(0, 7);
+  useEffect(() => {
+    if (!ehEsquecimento || !mesEsquec) return;
+    let vivo = true;
+    const [a, m] = mesEsquec.split('-').map(Number);
+    const fim = new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10);
+    Promise.all([
+      supabase.from('solicitacoes').select('id', { count: 'exact', head: true })
+        .eq('solicitante_id', usuarioId).eq('categoria', 'ponto').eq('tipo', 'Esquecimento')
+        .gte('data_inicio', `${mesEsquec}-01`).lte('data_inicio', fim).not('situacao', 'in', '("Negado","Cancelado")'),
+      supabase.from('seguranca_config').select('limite_esquecimento_mes').maybeSingle(),
+    ]).then(([q, c]) => {
+      if (!vivo || q.error) return;
+      setEsquec({ mes: mesEsquec, usados: q.count ?? 0, limite: (c.data as { limite_esquecimento_mes?: number } | null)?.limite_esquecimento_mes ?? 5 });
+    });
+    return () => { vivo = false; };
+  }, [ehEsquecimento, mesEsquec, supabase, usuarioId, feito]);
+  const esquecAtual = ehEsquecimento && esquec?.mes === mesEsquec ? esquec : null;
+  const esquecEsgotado = !!esquecAtual && esquecAtual.usados >= esquecAtual.limite;
 
   const obrigatorio = anexoObrigatorio(f.categoria, f.tipo);
   const comHorarios = pedeHorarios(f.categoria, f.tipo);
@@ -133,6 +160,7 @@ export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: 
       if (!f.referencia_id) return 'Escolha a folga ou as férias que deseja cancelar.';
     } else if (comData && !f.data_inicio) return 'Informe a data.';
     if (f.categoria === 'transferencia' && !f.unidade_destino_id) return 'Escolha a unidade de destino.';
+    if (esquecEsgotado) return `Você já usou as ${esquecAtual!.limite} ocorrências de esquecimento de ${nomeMes(mesEsquec)}. Procure a sua chefia.`;
     if (f.categoria === 'requisicao' && f.tipo.trim().length < 3) return 'Escreva o assunto da requisição.';
     if (f.categoria === 'saida' && !f.saida) return 'Informe o horário em que você vai sair.';
     if (justificativaObrigatoria && !f.justificativa.trim()) {
@@ -302,7 +330,14 @@ export default function NovaSolicitacao({ perfil, categoriaInicial = 'ponto' }: 
               )}
               {f.categoria === 'transferencia' && (
                 <p className="self-end pb-2 text-xs text-slate-gray sm:col-span-2">
-                  A data da mudança é combinada por quem aprova. O pedido fica registrado com a data de hoje.
+                  A data da mudança é combinada por quem aprova. Quando o RH der baixa no pedido aprovado, a sua lotação no sistema muda sozinha.
+                </p>
+              )}
+              {esquecAtual && (
+                <p role="status" className={`self-end rounded-xl px-3 py-2 text-xs font-medium sm:col-span-2 ${
+                  esquecEsgotado ? 'bg-danger-light text-danger' : esquecAtual.usados >= esquecAtual.limite - 1 ? 'bg-warning-light text-ocre-escuro' : 'bg-faint-gray text-slate-gray'}`}>
+                  Esquecimentos de ponto em {nomeMes(mesEsquec)}: <strong>{esquecAtual.usados} de {esquecAtual.limite}</strong> (limite do regulamento).
+                  {esquecEsgotado && ' Limite atingido: este pedido não pode ser enviado. Procure a sua chefia.'}
                 </p>
               )}
               {f.categoria === 'saida' && (
